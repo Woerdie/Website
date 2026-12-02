@@ -114,7 +114,7 @@ function renderCal(){
     const day=ds(d.getFullYear(),d.getMonth(),d.getDate()),h=per[day],vorig=day.slice(0,7)!==cur;
     const c=[h?'uren':'',pays.includes(day)?'pay':'',day===td?'vandaag':'',day===sel?'gekozen':'',vorig?'vorig':''].join(' ');
     const lab=d.toLocaleDateString('nl-NL',{weekday:'long',day:'numeric',month:'long'})+(h?', '+hrs(h)+' uur':'')+(pays.includes(day)?', uitbetaling':'');
-    const nr=(d.getDate()===1||day===P.from)?`${d.getDate()} <em>${d.toLocaleDateString('nl-NL',{month:'short'}).replace('.','')}</em>`:d.getDate();
+    const nr=day===P.from?`${d.getDate()} <em>${d.toLocaleDateString('nl-NL',{month:'short'}).replace('.','')}</em>`:d.getDate();
     html+=`<button type="button" class="${c}" data-day="${day}" aria-label="${esc(lab)}" aria-pressed="${day===sel}"><span>${nr}</span>${h?`<small>${hrs(h)}u</small>`:''}</button>`;
   }
   $('cal').innerHTML=html;
