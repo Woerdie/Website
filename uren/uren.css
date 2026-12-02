@@ -50,7 +50,8 @@ main{padding:16px 16px calc(96px + var(--safeB));max-width:640px;margin:0 auto}
 .pr{display:flex;justify-content:space-between;gap:10px}
 .track{height:8px;background:var(--bar);border-radius:6px;margin-top:6px;overflow:hidden}
 .track i{display:block;height:100%;background:var(--fill);border-radius:6px;transition:width .4s}
-.pot.rest .track i{background:var(--acc)}
+.pot.vol .track i{background:light-dark(#1f8a4c,#4cc27e)}
+.pot .pr small{font-size:12px}
 .note{font-size:14px;color:var(--mute);margin:12px 0 0}
 .warn{color:var(--acc);font-weight:600}
 .total{display:flex;justify-content:space-between;align-items:baseline;font-family:"Red Hat Display";font-weight:700;font-size:22px;margin-bottom:6px}
