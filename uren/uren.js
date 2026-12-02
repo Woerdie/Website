@@ -102,6 +102,7 @@ function render(){
   $('saldotot').textContent=E(tot.reduce((a,b)=>a+b,0));
   $('saldom').textContent=mlabel(cur);
   $('saldo').innerHTML=S.pots.map((p,i)=>`<div class="pot"><div class="pr"><span>${esc(p.n)}</span><b class="num">${E(tot[i])}</b></div></div>`).join('');
+  $('ptot').textContent=E(S.pots.reduce((t,p)=>t+Math.max(p.a,0),0))+' per maand';
   renderCal();preview();renderSettings();applyTheme();
 }
 function renderCal(){
@@ -132,7 +133,7 @@ function renderSettings(){
   $('payday').value=S.payDay||'';
   $('cutoff').value=S.cutoff;
   $('rest').innerHTML=S.pots.map(p=>`<option${p.n===S.rest?' selected':''}>${esc(p.n)}</option>`).join('');
-  $('peds').innerHTML=S.pots.map((p,i)=>`<div class="ped"><div class="nm"><input data-i="${i}" data-k="n" value="${esc(p.n)}" aria-label="Naam potje"><button class="x" type="button" data-rm="${i}" aria-label="Verwijder ${esc(p.n)}">×</button></div><div class="row2"><div><label>Per maand (€)</label><input data-i="${i}" data-k="a" inputmode="decimal" value="${esc(dec(p.a))}"></div><div><label>Startsaldo (€)</label><input data-i="${i}" data-k="s" inputmode="decimal" value="${esc(dec(p.s))}"></div></div></div>`).join('');
+  $('peds').innerHTML=S.pots.map((p,i)=>`<div class="prow"><input data-i="${i}" data-k="n" value="${esc(p.n)}" aria-label="Naam potje"><input data-i="${i}" data-k="a" inputmode="decimal" value="${esc(dec(p.a))}" aria-label="Per maand ${esc(p.n)}"><input data-i="${i}" data-k="s" inputmode="decimal" value="${esc(dec(p.s))}" aria-label="Startsaldo ${esc(p.n)}"><button class="x" type="button" data-rm="${i}" aria-label="Verwijder ${esc(p.n)}">×</button></div>`).join('');
 }
 
 /* weergave: licht, donker of automatisch */
