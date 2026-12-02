@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex,nofollow">
 <!-- Privé: alleen voor daan.woerdman@gmail.com, na inloggen op daanwoerdman.nl/#account -->
 <style>html.gesloten body{visibility:hidden}</style>
-<script>document.documentElement.classList.add("gesloten");</script>
+<script>document.documentElement.classList.add("gesloten");try{const t=localStorage.getItem("uren-thema");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="../account.js"></script>
 <meta name="theme-color" content="#0b1f4b">
@@ -34,8 +34,14 @@
 
 <main>
   <section data-tab="uren">
-    <div class="card">
-      <h2>Uren invoeren</h2>
+    <div class="card cal-card">
+      <div class="wd"><span>ma</span><span>di</span><span>wo</span><span>do</span><span>vr</span><span>za</span><span>zo</span></div>
+      <div class="cal" id="cal"></div>
+      <div class="legend"><span><i class="lg-uren"></i>Gewerkt</span><span><i class="lg-pay"></i>Uitbetaling</span><span><i class="lg-today"></i>Vandaag</span></div>
+      <p class="paynote" id="paynote"></p>
+    </div>
+    <div class="card" id="addcard">
+      <h2 id="addh">Uren invoeren</h2>
       <form id="addf">
         <div class="row2">
           <div><label for="fd">Datum</label><input type="date" id="fd" required></div>
@@ -79,6 +85,23 @@
         <div><label for="tax">Inhouding (%)</label><input id="tax" inputmode="decimal" placeholder="0"></div>
       </div>
       <div style="margin-top:10px"><label for="rest">Wat over is gaat naar</label><select id="rest"></select></div>
+    </div>
+    <div class="card">
+      <h2>Weergave</h2>
+      <div class="seg" id="thema" role="radiogroup" aria-label="Kleur">
+        <button type="button" role="radio" data-thema="light">Licht</button>
+        <button type="button" role="radio" data-thema="dark">Donker</button>
+        <button type="button" role="radio" data-thema="auto">Automatisch</button>
+      </div>
+      <p class="note">Automatisch volgt de instelling van je telefoon.</p>
+    </div>
+    <div class="card">
+      <h2>Uitbetaling</h2>
+      <div class="row2">
+        <div><label for="payday">Dag van de maand</label><input id="payday" inputmode="numeric" placeholder="bijv. 25"></div>
+        <div><label for="payprev">Je krijgt betaald over</label><select id="payprev"><option value="1">Vorige maand</option><option value="0">Deze maand</option></select></div>
+      </div>
+      <p class="note">Valt de dag in het weekend, dan zet de kalender hem op de vrijdag ervoor.</p>
     </div>
     <div class="card">
       <h2>Potjes</h2>
