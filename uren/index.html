@@ -78,36 +78,30 @@
   </section>
 
   <section data-tab="instellingen" class="hidden">
-    <div class="card">
-      <h2>Loon</h2>
-      <div class="row2">
-        <div><label for="wage">Uurloon (€)</label><input id="wage" inputmode="decimal" placeholder="bijv. 14,40"></div>
-        <div><label for="tax">Inhouding (%)</label><input id="tax" inputmode="decimal" placeholder="0"></div>
-      </div>
-      <div style="margin-top:10px"><label for="rest">Wat over is gaat naar</label><select id="rest"></select></div>
+    <div class="card set">
+      <h2>Loon en uitbetaling</h2>
+      <label class="srow" for="wage"><span>Uurloon</span><span class="unit"><input id="wage" inputmode="decimal" placeholder="14,40"><i>€/u</i></span></label>
+      <label class="srow" for="tax"><span>Inhouding</span><span class="unit"><input id="tax" inputmode="decimal" placeholder="0"><i>%</i></span></label>
+      <label class="srow" for="payday"><span>Uitbetaaldag</span><span class="unit"><input id="payday" inputmode="numeric" placeholder="25"><i>e</i></span></label>
+      <label class="srow" for="cutoff"><span>Uren tellen t/m</span><span class="unit"><input id="cutoff" inputmode="numeric" placeholder="20"><i>e</i></span></label>
+      <label class="srow" for="rest"><span>Rest gaat naar</span><select id="rest"></select></label>
+      <p class="note">Met t/m de 20e loopt december van 21 nov t/m 20 dec.</p>
     </div>
-    <div class="card">
+
+    <div class="card set">
+      <div class="phead"><h2>Potjes</h2><span class="mute" id="ptot"></span></div>
+      <div class="prow plabels"><span>Naam</span><span>Per maand</span><span>Start</span><span></span></div>
+      <div id="peds"></div>
+      <button class="addpot" id="addpot" type="button">+ Potje toevoegen</button>
+    </div>
+
+    <div class="card set">
       <h2>Weergave</h2>
       <div class="seg" id="thema" role="radiogroup" aria-label="Kleur">
         <button type="button" role="radio" data-thema="light">Licht</button>
         <button type="button" role="radio" data-thema="dark">Donker</button>
-        <button type="button" role="radio" data-thema="auto">Automatisch</button>
+        <button type="button" role="radio" data-thema="auto">Auto</button>
       </div>
-      <p class="note">Automatisch volgt de instelling van je telefoon.</p>
-    </div>
-    <div class="card">
-      <h2>Uitbetaling</h2>
-      <div class="row2">
-        <div><label for="payday">Uitbetaaldag</label><input id="payday" inputmode="numeric" placeholder="bijv. 25"></div>
-        <div><label for="cutoff">Uren tellen mee t/m dag</label><input id="cutoff" inputmode="numeric" placeholder="20"></div>
-      </div>
-      <p class="note">Met 20 tellen je uren van de 21e van de vorige maand tot en met de 20e mee voor de uitbetaling van deze maand. Vanaf de 21e gaan ze naar de volgende maand.</p>
-    </div>
-    <div class="card">
-      <h2>Potjes</h2>
-      <div id="peds"></div>
-      <button class="btn ghost" id="addpot" type="button" style="margin-top:12px">Potje toevoegen</button>
-      <p class="note">Verdien je minder dan het totaal van je potjes, dan krijgt elk potje naar verhouding minder.</p>
     </div>
     <p class="status" id="status"></p>
   </section>
