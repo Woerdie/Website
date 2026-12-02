@@ -19,7 +19,7 @@ function clean(o){
   o=o&&typeof o==='object'?o:{};
   const pots=Array.isArray(o.pots)?o.pots.map(p=>({n:String(p&&p.n||'Potje').slice(0,40),a:num(p&&p.a),s:num(p&&p.s)})):DEF.pots.map(p=>({...p}));
   const shifts=Array.isArray(o.shifts)?o.shifts.filter(s=>s&&/^\d{4}-\d{2}-\d{2}$/.test(s.d)).map(s=>({id:String(s.id||Math.random().toString(36).slice(2)),d:s.d,h:num(s.h)})):[];
-  return {wage:num(o.wage),tax:num(o.tax),payDay:Math.min(31,Math.max(0,Math.round(num(o.payDay)))),payPrev:o.payPrev!==false,theme:['light','dark'].includes(o.theme)?o.theme:'auto',rest:String(o.rest||'Sparen'),pots,shifts};
+  return {wage:num(o.wage),tax:num(o.tax),payDay:Math.min(31,Math.max(0,Math.round(num(o.payDay)))),cutoff:o.cutoff==null?20:Math.min(31,Math.max(1,Math.round(num(o.cutoff))||20)),theme:['light','dark'].includes(o.theme)?o.theme:'auto',rest:String(o.rest||'Sparen'),pots,shifts};
 }
 const CK='uren-potjes-v1';
 let S=clean(null),cur=today().slice(0,7);
@@ -49,13 +49,22 @@ function alloc(m){
   const f=earn/need;S.pots.forEach((p,i)=>out[i].v=Math.max(p.a,0)*f);
   return {out,earn,need,rest:earn-need};
 }
-/* uitbetaaldag: vaste dag, weekend schuift naar de vrijdag ervoor */
+/* uitbetaling: vaste dag in de maand, ook in het weekend */
+const ds=(y,m,d)=>{const t=new Date(y,m,d);return t.getFullYear()+'-'+pad(t.getMonth()+1)+'-'+pad(t.getDate())};
+const lastDay=(y,mo)=>new Date(y,mo,0).getDate();
 function payDate(m){
   if(!S.payDay)return null;
-  const[y,mo]=m.split('-').map(Number),last=new Date(y,mo,0).getDate();
-  const d=new Date(y,mo-1,Math.min(S.payDay,last));
-  while(d.getDay()===0||d.getDay()===6)d.setDate(d.getDate()-1);
-  return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+  const[y,mo]=m.split('-').map(Number);
+  return ds(y,mo-1,Math.min(S.payDay,lastDay(y,mo)));
+}
+/* periode die in maand m wordt uitbetaald: dag na de grens vorige maand t/m de grens deze maand */
+function payPeriod(m){
+  const[y,mo]=m.split('-').map(Number);
+  const pm=mo===1?[y-1,12]:[y,mo-1];
+  const startD=Math.min(S.cutoff,lastDay(pm[0],pm[1]))+1;
+  const from=ds(pm[0],pm[1]-1,startD),to=ds(y,mo-1,Math.min(S.cutoff,lastDay(y,mo)));
+  const h=S.shifts.filter(s=>s.d>=from&&s.d<=to).reduce((t,s)=>t+s.h,0);
+  return {from,to,h,bedrag:h*net()};
 }
 function mlabel(m){const[y,mo]=m.split('-').map(Number);return new Date(y,mo-1,1).toLocaleDateString('nl-NL',{month:'long',year:'numeric'})}
 function shiftM(m,d){const[y,mo]=m.split('-').map(Number);const t=new Date(y,mo-1+d,1);return t.getFullYear()+'-'+pad(t.getMonth()+1)}
@@ -105,9 +114,9 @@ function renderCal(){
   $('cal').innerHTML=html;
   $('addh').textContent=sel?'Uren op '+new Date(sel+'T12:00').toLocaleDateString('nl-NL',{weekday:'short',day:'numeric',month:'short'}):'Uren invoeren';
   if(!pd){$('paynote').innerHTML='<span class="mute">Stel je uitbetaaldag in bij Instellingen.</span>';return}
-  const over=S.payPrev?shiftM(cur,-1):cur,bedrag=earnOf(over);
+  const P=payPeriod(cur),kort=d=>new Date(d+'T12:00').toLocaleDateString('nl-NL',{day:'numeric',month:'short'});
   const pdl=new Date(pd+'T12:00').toLocaleDateString('nl-NL',{weekday:'short',day:'numeric',month:'short'});
-  $('paynote').innerHTML=`<span>Uitbetaling ${esc(pdl)} <span class="mute">over ${esc(mlabel(over).split(' ')[0])}</span></span><b>${esc(E(bedrag))}</b>`;
+  $('paynote').innerHTML=`<span>Uitbetaling ${esc(pdl)} <span class="mute">over ${esc(kort(P.from))} t/m ${esc(kort(P.to))}, ${esc(hrs(P.h))} uur</span></span><b>${esc(E(P.bedrag))}</b>`;
 }
 function preview(){const h=num($('fh').value);$('fprev').textContent=E(h*net());[...$('quick').children].forEach(b=>b.classList.toggle('on',num(b.textContent)===h))}
 function renderSettings(){
@@ -116,7 +125,7 @@ function renderSettings(){
   $('wage').value=S.wage?dec(S.wage):'';
   $('tax').value=S.tax?dec(S.tax):'';
   $('payday').value=S.payDay||'';
-  $('payprev').value=S.payPrev?'1':'0';
+  $('cutoff').value=S.cutoff;
   $('rest').innerHTML=S.pots.map(p=>`<option${p.n===S.rest?' selected':''}>${esc(p.n)}</option>`).join('');
   $('peds').innerHTML=S.pots.map((p,i)=>`<div class="ped"><div class="nm"><input data-i="${i}" data-k="n" value="${esc(p.n)}" aria-label="Naam potje"><button class="x" type="button" data-rm="${i}" aria-label="Verwijder ${esc(p.n)}">×</button></div><div class="row2"><div><label>Per maand (€)</label><input data-i="${i}" data-k="a" inputmode="decimal" value="${esc(dec(p.a))}"></div><div><label>Startsaldo (€)</label><input data-i="${i}" data-k="s" inputmode="decimal" value="${esc(dec(p.s))}"></div></div></div>`).join('');
 }
@@ -158,7 +167,7 @@ $('cal').addEventListener('click',e=>{
   $('addcard').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'nearest'});
 });
 $('payday').addEventListener('input',e=>{S.payDay=Math.min(31,Math.max(0,Math.round(num(e.target.value))));save();render()});
-$('payprev').addEventListener('change',e=>{S.payPrev=e.target.value==='1';save();render()});
+$('cutoff').addEventListener('input',e=>{const v=Math.round(num(e.target.value));if(v>=1&&v<=31){S.cutoff=v;save();render()}});
 $('addf').addEventListener('submit',e=>{
   e.preventDefault();
   const d=$('fd').value,h=num($('fh').value);
