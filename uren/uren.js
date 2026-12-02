@@ -89,10 +89,11 @@ function render(){
     const dt=new Date(s.d+'T12:00').toLocaleDateString('nl-NL',{weekday:'short',day:'numeric',month:'short'});
     return `<li><span>${esc(dt)}</span><span class="num mute">${hrs(s.h)} u</span><b class="num">${E(s.h*net())}</b><button class="x" data-del="${esc(s.id)}" aria-label="Verwijder dienst ${esc(dt)}">×</button></li>`}).join('')
     :'<li class="empty" style="display:block">Nog geen uren in deze maand.</li>';
-  const max=Math.max(...A.out.map(o=>o.v),1);
+  /* elke balk laat zien hoe vol dat potje is ten opzichte van zijn bedrag per maand */
   $('alloc').innerHTML=A.out.map((o,i)=>{
-    const isRest=S.pots[i].n===S.rest&&A.rest>0;
-    return `<div class="pot${isRest?' rest':''}"><div class="pr"><span>${esc(o.n)}${isRest?' <small class="mute">+ rest</small>':''}</span><span class="num">${E(o.v)}</span></div><div class="track"><i style="width:${(o.v/max*100).toFixed(1)}%"></i></div></div>`}).join('');
+    const doel=Math.max(S.pots[i].a,0),isRest=S.pots[i].n===S.rest&&A.rest>0,extra=isRest?A.rest:0;
+    const basis=o.v-extra,pct=doel>0?Math.min(100,basis/doel*100):(o.v>0?100:0),vol=doel>0&&basis>=doel-0.005;
+    return `<div class="pot${vol?' vol':''}${isRest?' rest':''}"><div class="pr"><span>${esc(o.n)}</span><span class="num">${E(o.v)} <small class="mute">van ${E(doel)}</small></span></div><div class="track"><i style="width:${pct.toFixed(1)}%"></i></div>${isRest?`<small class="mute">+ ${esc(E(extra))} rest erbij</small>`:''}</div>`}).join('');
   $('allocnote').innerHTML=A.earn<=0?'Voeg uren toe om te zien hoe je geld verdeeld wordt.'
     :A.rest<0?`<span class="warn">Je komt ${esc(E(-A.rest))} tekort</span> voor je vaste bedragen (${esc(E(A.need))}). Elk potje krijgt ${Math.round(A.earn/A.need*100)}% van zijn bedrag.`
     :`Vaste bedragen samen ${esc(E(A.need))}. De rest van ${esc(E(A.rest))} gaat naar ${esc(S.rest)}.`;
