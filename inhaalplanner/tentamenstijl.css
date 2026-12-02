@@ -1,0 +1,526 @@
+/* =========================================================
+   STIJLLAAG TENTAMENTRAINER
+   Letters, knoppen, kaarten en kalender in dezelfde stijl
+   als de RO&P Tentamentrainer. Wordt na de andere stijlen geladen zodat hij wint.
+   ========================================================= */
+
+body {
+  font-size: 16px;
+  line-height: 1.55;
+}
+
+h1, h2, h3,
+.brand h1,
+.learn-brand h1,
+.page-head h2,
+.upcoming-head h3,
+.topic-header h2,
+.cal-head .month,
+.day-head .date,
+.auth h1,
+.config-warn h2,
+.modal-head h2,
+.summary-title,
+.full-quiz-title,
+.quiz-card h3,
+.result-score {
+  font-family: var(--f-display);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.brand h1,
+.learn-brand h1,
+.auth h1 {
+  font-weight: 800;
+  font-size: clamp(22px, 3.2vw, 28px);
+  line-height: 1.05;
+}
+
+.page-head h2 {
+  font-weight: 800;
+  font-size: clamp(28px, 5vw, 40px);
+  line-height: 1.05;
+}
+
+/* Kleine labels in mono, zoals de eyebrow van de trainer */
+.tag,
+.learn-tag,
+.sidebar-title,
+.subject-select-wrap label,
+.upcoming-head span,
+.weekdays span,
+.flash-progress,
+.quiz-top,
+.flash-hint {
+  font-family: var(--f-mono);
+  font-weight: 500;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* Getallen, data en badges in mono */
+.tnum,
+.chip .count,
+.chip .meta,
+.exam-year,
+.exam-priority,
+.exam-attempt-date,
+.exam-attempt-count,
+.upcoming-days,
+.upcoming-date,
+.time-pill,
+.topic-meta,
+.quiz-meta,
+.full-quiz-meta,
+.day-hours,
+.skip-date-chip,
+.more-tasks {
+  font-family: var(--f-mono);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+}
+
+.exam-year,
+.exam-priority,
+.upcoming-days,
+.time-pill {
+  border-radius: 4px;
+  font-size: 11px;
+  padding: 3px 7px;
+}
+
+/* Topbalk: vlak op de achtergrond met een lijn eronder */
+.topbar,
+.learn-topbar {
+  background: var(--bg);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border-bottom: 1px solid var(--line);
+  box-shadow: none;
+}
+
+/* Knoppen: pilvorm */
+.btn,
+.btn-secondary,
+.btn-danger,
+.btn-missed,
+.nav-btn,
+.weekday-btn {
+  border-radius: 999px;
+  font-family: var(--f-body);
+  font-weight: 600;
+  box-shadow: none;
+}
+
+.btn {
+  font-size: 15px;
+  padding: 9px 18px;
+  background: transparent;
+  color: var(--ink);
+  border: 1px solid var(--line);
+}
+
+.btn:hover,
+.btn-secondary:hover {
+  background: var(--surface);
+  border-color: var(--muted);
+}
+
+.btn-primary,
+.auth .btn-primary {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border: 1px solid var(--accent);
+  font-weight: 700;
+}
+
+.btn-primary:hover,
+.auth .btn-primary:hover {
+  background: var(--accent-dark);
+  border-color: var(--accent-dark);
+  color: var(--accent-ink);
+}
+
+.btn-danger {
+  background: transparent;
+  color: var(--bad);
+  border-color: color-mix(in srgb, var(--bad) 45%, var(--line));
+}
+
+.btn-danger:hover {
+  background: var(--bad-bg);
+}
+
+.btn-missed {
+  background: var(--bad);
+  border-color: var(--bad);
+  color: var(--accent-ink);
+}
+
+.btn-small {
+  padding: 5px 11px;
+  font-size: 12px;
+}
+
+.btn[disabled],
+button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+button:focus-visible,
+a:focus-visible,
+select:focus-visible,
+.day:focus-visible,
+.chip:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Kaarten en panelen: wit vlak, dunne lijn, geen schaduw */
+.chip,
+.upcoming-card,
+.panel,
+.full-quiz-card,
+.quiz-card,
+.question-box,
+.flashcard,
+.topic-btn,
+.auth,
+.modal,
+.grid > *,
+.exam-manage-group,
+.config-warn {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: none;
+}
+
+.chip:hover,
+.upcoming-card:hover,
+.quiz-card:hover,
+.topic-btn:hover,
+.flashcard:hover {
+  border-color: var(--muted);
+  box-shadow: none;
+  transform: none;
+}
+
+.upcoming-card.active,
+.topic-btn.active {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+  background: var(--surface);
+}
+
+.chip .name,
+.upcoming-name,
+.topic-title {
+  font-family: var(--f-display);
+  font-weight: 600;
+  font-size: 16px;
+  line-height: 1.25;
+}
+
+.exam-attempt-line,
+.exam-progress,
+.upcoming-planned {
+  border-top-color: var(--line);
+}
+
+.progress-bar {
+  height: 6px;
+  background: var(--soft);
+  border-radius: 3px;
+}
+
+.progress-fill {
+  background: var(--accent);
+  border-radius: 3px;
+}
+
+/* Melding gemiste tijd, zoals het waarschuwingsblok in de trainer */
+.banner {
+  background: var(--bad-bg);
+  border: 1px solid color-mix(in srgb, var(--bad) 40%, var(--line));
+  border-radius: 10px;
+  color: var(--ink);
+}
+
+/* Kalender */
+.cal-head .month {
+  font-size: 22px;
+}
+
+.day {
+  border-radius: 10px;
+  font-family: var(--f-mono);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.day:hover {
+  background: var(--soft);
+}
+
+.day.other {
+  color: var(--muted-light);
+  opacity: 0.6;
+}
+
+.day.today {
+  box-shadow: inset 0 0 0 2px var(--accent);
+  color: var(--accent);
+}
+
+.day.toets {
+  background: var(--toets-soft);
+  box-shadow: inset 0 0 0 1px var(--toets-line);
+  color: var(--toets);
+}
+
+.day.selected,
+.day.toets.selected {
+  background: var(--ink);
+  color: var(--bg);
+  box-shadow: none;
+}
+
+.day.toets.selected {
+  box-shadow: inset 0 0 0 3px var(--toets-line);
+}
+
+.day .tflag {
+  border-radius: 2px;
+}
+
+/* Taken */
+.day-head .date {
+  font-size: 22px;
+}
+
+.task .title {
+  font-size: 16px;
+}
+
+.check {
+  border-radius: 6px;
+}
+
+.check.on {
+  background: var(--good);
+  border-color: var(--good);
+}
+
+/* Tabs: pillen, de actieve is donker */
+.tabs {
+  gap: 6px;
+  padding: 0 0 14px;
+  background: transparent;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+}
+
+.tab-btn {
+  font: 600 15px var(--f-body);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  padding: 7px 16px;
+  border-radius: 999px;
+  box-shadow: none;
+}
+
+.tab-btn:hover {
+  background: var(--surface);
+  border-color: var(--muted);
+}
+
+.tab-btn.active {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--bg);
+  box-shadow: none;
+}
+
+/* Samenvatting, flashcards en oefentoets */
+.summary-title {
+  font-size: 22px;
+}
+
+.summary-title::after {
+  background: var(--accent);
+}
+
+.summary-content {
+  font-size: 17px;
+  line-height: 1.6;
+  color: var(--ink);
+  max-width: 70ch;
+}
+
+.flashcard .front {
+  font-family: var(--f-display);
+  font-weight: 600;
+  font-size: clamp(19px, 3.4vw, 23px);
+}
+
+.flashcard .back {
+  font-size: 17px;
+}
+
+.question-text {
+  font-family: var(--f-display);
+  font-weight: 600;
+  font-size: clamp(19px, 3.6vw, 23px);
+  line-height: 1.3;
+}
+
+.option-btn {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 12px 14px;
+  font-size: 16px;
+  color: var(--ink);
+}
+
+.option-btn:hover {
+  border-color: var(--muted);
+  background: var(--bg);
+}
+
+.option-btn.selected {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+  background: var(--surface);
+}
+
+.option-btn.correct {
+  background: var(--good-bg);
+  border-color: var(--good);
+  color: var(--ink);
+}
+
+.option-btn.wrong {
+  background: var(--bad-bg);
+  border-color: var(--bad);
+  color: var(--ink);
+}
+
+.explanation {
+  background: var(--soft);
+  border-left: 4px solid var(--good);
+  border-radius: 0 8px 8px 0;
+  font-size: 16px;
+}
+
+.result-score {
+  font-weight: 800;
+  font-size: 56px;
+  line-height: 1;
+}
+
+.full-quiz-icon {
+  background: var(--soft);
+  border-radius: 10px;
+}
+
+/* Invoervelden */
+input,
+select,
+textarea {
+  font-family: var(--f-body);
+  color: var(--ink);
+  background-color: var(--surface);
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--muted-light);
+}
+
+/* Pop-ups */
+.modal-backdrop {
+  background: color-mix(in srgb, var(--ink) 45%, transparent);
+}
+
+.modal {
+  border-radius: 14px;
+}
+
+.modal-close {
+  background: transparent;
+  border-color: var(--line);
+  color: var(--ink);
+}
+
+.plan-summary,
+.time-summary-box,
+.exam-empty,
+.no-content,
+.empty {
+  background: var(--soft);
+  border-radius: 10px;
+}
+
+.exam-manage-group-title {
+  background: var(--soft);
+  font-family: var(--f-display);
+  font-weight: 600;
+}
+
+.weekday-btn.skip {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--bg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}
+
+@media (max-width: 480px) {
+  body {
+    font-size: 15px;
+  }
+
+  .result-score {
+    font-size: 44px;
+  }
+}
+
+/* Toetskaarten: badges mogen onder de naam vallen */
+.exam-card-top,
+.upcoming-top {
+  flex-wrap: wrap;
+}
+
+.exam-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+/* Kleine teksten iets groter, zoals de leeskolom van de trainer */
+.page-head p,
+.topic-description,
+.auth p.lead {
+  font-size: 16px;
+  color: var(--muted);
+}
+
+.upcoming-planned,
+.exam-progress,
+.task .sub,
+.chip .meta {
+  font-size: 13px;
+}
