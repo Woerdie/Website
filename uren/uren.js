@@ -19,7 +19,7 @@ function clean(o){
   o=o&&typeof o==='object'?o:{};
   const pots=Array.isArray(o.pots)?o.pots.map(p=>({n:String(p&&p.n||'Potje').slice(0,40),a:num(p&&p.a),s:num(p&&p.s)})):DEF.pots.map(p=>({...p}));
   const shifts=Array.isArray(o.shifts)?o.shifts.filter(s=>s&&/^\d{4}-\d{2}-\d{2}$/.test(s.d)).map(s=>({id:String(s.id||Math.random().toString(36).slice(2)),d:s.d,h:num(s.h)})):[];
-  return {wage:num(o.wage),tax:num(o.tax),rest:String(o.rest||'Sparen'),pots,shifts};
+  return {wage:num(o.wage),tax:num(o.tax),payDay:Math.min(31,Math.max(0,Math.round(num(o.payDay)))),payPrev:o.payPrev!==false,theme:['light','dark'].includes(o.theme)?o.theme:'auto',rest:String(o.rest||'Sparen'),pots,shifts};
 }
 const CK='uren-potjes-v1';
 let S=clean(null),cur=today().slice(0,7);
@@ -48,6 +48,14 @@ function alloc(m){
   }
   const f=earn/need;S.pots.forEach((p,i)=>out[i].v=Math.max(p.a,0)*f);
   return {out,earn,need,rest:earn-need};
+}
+/* uitbetaaldag: vaste dag, weekend schuift naar de vrijdag ervoor */
+function payDate(m){
+  if(!S.payDay)return null;
+  const[y,mo]=m.split('-').map(Number),last=new Date(y,mo,0).getDate();
+  const d=new Date(y,mo-1,Math.min(S.payDay,last));
+  while(d.getDay()===0||d.getDay()===6)d.setDate(d.getDate()-1);
+  return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 }
 function mlabel(m){const[y,mo]=m.split('-').map(Number);return new Date(y,mo-1,1).toLocaleDateString('nl-NL',{month:'long',year:'numeric'})}
 function shiftM(m,d){const[y,mo]=m.split('-').map(Number);const t=new Date(y,mo-1+d,1);return t.getFullYear()+'-'+pad(t.getMonth()+1)}
@@ -81,7 +89,25 @@ function render(){
   $('saldotot').textContent=E(tot.reduce((a,b)=>a+b,0));
   $('saldom').textContent=mlabel(cur);
   $('saldo').innerHTML=S.pots.map((p,i)=>`<div class="pot"><div class="pr"><span>${esc(p.n)}</span><b class="num">${E(tot[i])}</b></div></div>`).join('');
-  preview();renderSettings();
+  renderCal();preview();renderSettings();applyTheme();
+}
+function renderCal(){
+  const[y,mo]=cur.split('-').map(Number),first=(new Date(y,mo-1,1).getDay()+6)%7,days=new Date(y,mo,0).getDate();
+  const pd=payDate(cur),td=today(),sel=$('fd').value,per={};
+  monthShifts(cur).forEach(s=>per[s.d]=(per[s.d]||0)+s.h);
+  let html='';
+  for(let i=0;i<first;i++)html+='<button class="leeg" tabindex="-1" aria-hidden="true"></button>';
+  for(let d=1;d<=days;d++){
+    const ds=cur+'-'+pad(d),h=per[ds],c=[h?'uren':'',ds===pd?'pay':'',ds===td?'vandaag':'',ds===sel?'gekozen':''].join(' ');
+    const lab=new Date(y,mo-1,d).toLocaleDateString('nl-NL',{weekday:'long',day:'numeric',month:'long'})+(h?', '+hrs(h)+' uur':'')+(ds===pd?', uitbetaling':'');
+    html+=`<button type="button" class="${c}" data-day="${ds}" aria-label="${esc(lab)}" aria-pressed="${ds===sel}">${d}${h?`<small>${hrs(h)}u</small>`:''}</button>`;
+  }
+  $('cal').innerHTML=html;
+  $('addh').textContent=sel?'Uren op '+new Date(sel+'T12:00').toLocaleDateString('nl-NL',{weekday:'short',day:'numeric',month:'short'}):'Uren invoeren';
+  if(!pd){$('paynote').innerHTML='<span class="mute">Stel je uitbetaaldag in bij Instellingen.</span>';return}
+  const over=S.payPrev?shiftM(cur,-1):cur,bedrag=earnOf(over);
+  const pdl=new Date(pd+'T12:00').toLocaleDateString('nl-NL',{weekday:'short',day:'numeric',month:'short'});
+  $('paynote').innerHTML=`<span>Uitbetaling ${esc(pdl)} <span class="mute">over ${esc(mlabel(over).split(' ')[0])}</span></span><b>${esc(E(bedrag))}</b>`;
 }
 function preview(){const h=num($('fh').value);$('fprev').textContent=E(h*net());[...$('quick').children].forEach(b=>b.classList.toggle('on',num(b.textContent)===h))}
 function renderSettings(){
@@ -89,9 +115,20 @@ function renderSettings(){
   if(a&&a.tagName==='INPUT'&&a.closest('[data-tab=instellingen]'))return;
   $('wage').value=S.wage?dec(S.wage):'';
   $('tax').value=S.tax?dec(S.tax):'';
+  $('payday').value=S.payDay||'';
+  $('payprev').value=S.payPrev?'1':'0';
   $('rest').innerHTML=S.pots.map(p=>`<option${p.n===S.rest?' selected':''}>${esc(p.n)}</option>`).join('');
   $('peds').innerHTML=S.pots.map((p,i)=>`<div class="ped"><div class="nm"><input data-i="${i}" data-k="n" value="${esc(p.n)}" aria-label="Naam potje"><button class="x" type="button" data-rm="${i}" aria-label="Verwijder ${esc(p.n)}">×</button></div><div class="row2"><div><label>Per maand (€)</label><input data-i="${i}" data-k="a" inputmode="decimal" value="${esc(dec(p.a))}"></div><div><label>Startsaldo (€)</label><input data-i="${i}" data-k="s" inputmode="decimal" value="${esc(dec(p.s))}"></div></div></div>`).join('');
 }
+
+/* weergave: licht, donker of automatisch */
+function applyTheme(){
+  const t=S.theme,r=document.documentElement;
+  if(t==='light'||t==='dark')r.dataset.theme=t;else delete r.dataset.theme;
+  try{localStorage.setItem('uren-thema',t)}catch(e){}
+  document.querySelectorAll('[data-thema]').forEach(b=>b.setAttribute('aria-checked',b.dataset.thema===t));
+}
+$('thema').addEventListener('click',e=>{const b=e.target.closest('[data-thema]');if(!b)return;S.theme=b.dataset.thema;applyTheme();save()});
 
 /* tabs */
 function go(t){
@@ -114,6 +151,14 @@ $('next').addEventListener('click',()=>{cur=shiftM(cur,1);render()});
 document.querySelectorAll('[data-step]').forEach(b=>b.addEventListener('click',()=>{const v=Math.min(24,Math.max(0,num($('fh').value)+num(b.dataset.step)));$('fh').value=dec(v);preview()}));
 $('quick').addEventListener('click',e=>{if(e.target.tagName==='BUTTON'){$('fh').value=e.target.textContent;preview()}});
 $('fh').addEventListener('input',preview);
+$('fd').addEventListener('change',()=>{const d=$('fd').value;if(d&&d.slice(0,7)!==cur)cur=d.slice(0,7);render()});
+$('cal').addEventListener('click',e=>{
+  const b=e.target.closest('[data-day]');if(!b)return;
+  $('fd').value=b.dataset.day;renderCal();
+  $('addcard').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'nearest'});
+});
+$('payday').addEventListener('input',e=>{S.payDay=Math.min(31,Math.max(0,Math.round(num(e.target.value))));save();render()});
+$('payprev').addEventListener('change',e=>{S.payPrev=e.target.value==='1';save();render()});
 $('addf').addEventListener('submit',e=>{
   e.preventDefault();
   const d=$('fd').value,h=num($('fh').value);
