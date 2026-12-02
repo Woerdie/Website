@@ -1,38 +1,70 @@
+/* =========================================================
+   KLEUREN EN LETTERS (zelfde stijl als de RO&P Tentamentrainer)
+   ========================================================= */
+
 :root {
-  --paper: #f6f8fa;
-  --surface: #ffffff;
-  --surface-soft: #fafcfc;
+  --bg: #F3F5F2;
+  --surface: #FFFFFF;
+  --soft: #E9EEE8;
+  --ink: #18221E;
+  --muted: #56635D;
+  --muted-light: #7E8A84;
+  --line: #D9DFD8;
+  --accent: #1E6B57;
+  --accent-ink: #FFFFFF;
+  --good: #2B7A4B;
+  --good-bg: #E3F2E8;
+  --bad: #B23A30;
+  --bad-bg: #F8E4E1;
+  --toets: #9A6A12;
+  --toets-soft: #FFF4D6;
+  --toets-line: #E2B84A;
 
-  --ink: #18212b;
-  --ink-soft: #344150;
-  --muted: #71808f;
-  --muted-light: #98a2ad;
+  --f-display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --f-body: "Source Sans 3", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
 
-  --line: #e5eaee;
-  --line-soft: #eef2f4;
+  /* oude namen, wijzen naar de nieuwe kleuren */
+  --paper: var(--bg);
+  --surface-soft: var(--bg);
+  --ink-soft: var(--ink);
+  --line-soft: var(--soft);
+  --accent-dark: #17594A;
+  --accent-soft: color-mix(in srgb, var(--accent) 10%, var(--surface));
+  --accent-soft-2: color-mix(in srgb, var(--accent) 5%, var(--surface));
+  --done: var(--good);
+  --done-soft: var(--good-bg);
+  --missed: var(--bad);
+  --missed-soft: var(--bad-bg);
 
-  --accent: #0e7c7b;
-  --accent-dark: #096866;
-  --accent-soft: #edf7f6;
-  --accent-soft-2: #f5fbfa;
+  --radius: 12px;
+  --shadow: none;
+  --shadow-large: none;
 
-  --toets: #b66a18;
-  --toets-soft: #fff7eb;
+  color-scheme: light;
+}
 
-  --done: #24804b;
-  --done-soft: #edf8f1;
-
-  --missed: #b63a32;
-  --missed-soft: #fff1ef;
-
-  --radius: 16px;
-
-  --shadow:
-    0 1px 2px rgba(24, 32, 49, 0.02),
-    0 8px 24px rgba(24, 32, 49, 0.04);
-
-  --shadow-large:
-    0 14px 40px rgba(24, 32, 49, 0.055);
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #121815;
+    --surface: #1A221E;
+    --soft: #222C27;
+    --ink: #E6ECE8;
+    --muted: #9EABA4;
+    --muted-light: #7F8C85;
+    --line: #2E3A34;
+    --accent: #5FBF9F;
+    --accent-ink: #0E1512;
+    --accent-dark: #7BD0B3;
+    --good: #6BCB8E;
+    --good-bg: #1D3326;
+    --bad: #F08A80;
+    --bad-bg: #3A2220;
+    --toets: #E8C062;
+    --toets-soft: #2E2814;
+    --toets-line: #9C7F2C;
+    color-scheme: dark;
+  }
 }
 
 
@@ -51,20 +83,9 @@ body {
 }
 
 body {
-  font-family:
-    "Inter",
-    system-ui,
-    -apple-system,
-    "Segoe UI",
-    Roboto,
-    sans-serif;
+  font-family: var(--f-body);
 
-  background:
-    linear-gradient(
-      180deg,
-      #ffffff 0px,
-      var(--paper) 250px
-    );
+  background: var(--bg);
 
   color: var(--ink);
 
@@ -107,15 +128,14 @@ button {
 
   padding: 15px 28px;
 
-  background: rgba(255, 255, 255, 0.94);
+  background: var(--surface);
 
   backdrop-filter: blur(14px);
 
   border-bottom:
-    1px solid rgba(227, 231, 236, 0.78);
+    1px solid color-mix(in srgb,var(--line) 78%,transparent);
 
-  box-shadow:
-    0 1px 8px rgba(24, 32, 49, 0.025);
+  box-shadow: none;
 
   position: sticky;
 
@@ -146,7 +166,7 @@ button {
 .learn-tag {
   font-size: 12.5px;
 
-  color: #87929e;
+  color: var(--muted);
 }
 
 .topbar-right,
@@ -172,10 +192,10 @@ button {
   gap: 7px;
 
   border:
-    1px solid #e0e6ea;
+    1px solid var(--line);
 
   background:
-    rgba(255, 255, 255, 0.95);
+    var(--surface);
 
   color: var(--ink);
 
@@ -188,8 +208,7 @@ button {
 
   text-decoration: none;
 
-  box-shadow:
-    0 1px 2px rgba(24, 32, 49, 0.02);
+  box-shadow: none;
 
   transition:
     transform 0.15s ease,
@@ -199,25 +218,23 @@ button {
 }
 
 .btn:hover {
-  background: #ffffff;
+  background: var(--surface);
 
-  border-color: #cbd4da;
+  border-color: var(--line);
 
   transform: translateY(-1px);
 
-  box-shadow:
-    0 4px 12px rgba(24, 32, 49, 0.06);
+  box-shadow: none;
 }
 
 .btn-primary {
   background: var(--accent);
 
-  color: #ffffff;
+  color: var(--accent-ink);
 
   border-color: var(--accent);
 
-  box-shadow:
-    0 4px 12px rgba(14, 124, 123, 0.16);
+  box-shadow: none;
 }
 
 .btn-primary:hover {
@@ -225,8 +242,7 @@ button {
 
   border-color: var(--accent-dark);
 
-  box-shadow:
-    0 6px 16px rgba(14, 124, 123, 0.2);
+  box-shadow: none;
 }
 
 
@@ -296,7 +312,7 @@ button {
 
   margin-bottom: 6px;
 
-  color: #7b8793;
+  color: var(--muted);
 
   font-size: 10.5px;
   font-weight: 750;
@@ -310,13 +326,13 @@ button {
   width: 100%;
 
   border:
-    1px solid #dfe5e9;
+    1px solid var(--line);
 
   border-radius: 11px;
 
   padding: 10px 12px;
 
-  background: #ffffff;
+  background: var(--surface);
 
   color: var(--ink);
 
@@ -331,10 +347,9 @@ button {
   outline: none;
 
   border-color:
-    rgba(14, 124, 123, 0.55);
+    color-mix(in srgb,var(--accent) 55%,transparent);
 
-  box-shadow:
-    0 0 0 3px rgba(14, 124, 123, 0.08);
+  box-shadow: 0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent);
 }
 
 
@@ -367,7 +382,7 @@ button {
 }
 
 .upcoming-head span {
-  color: #8b96a1;
+  color: var(--muted);
 
   font-size: 11px;
 }
@@ -386,10 +401,10 @@ button {
 
 .upcoming-card {
   border:
-    1px solid rgba(224, 230, 234, 0.9);
+    1px solid color-mix(in srgb,var(--line) 90%,transparent);
 
   background:
-    rgba(255, 255, 255, 0.9);
+    var(--surface);
 
   border-radius: 14px;
 
@@ -397,8 +412,7 @@ button {
 
   text-align: left;
 
-  box-shadow:
-    0 3px 14px rgba(24, 32, 49, 0.03);
+  box-shadow: none;
 
   transition:
     transform 0.15s ease,
@@ -410,20 +424,18 @@ button {
 .upcoming-card:hover {
   transform: translateY(-2px);
 
-  border-color: #cbd6da;
+  border-color: var(--line);
 
-  box-shadow:
-    0 8px 22px rgba(24, 32, 49, 0.06);
+  box-shadow: none;
 }
 
 .upcoming-card.active {
   border-color:
-    rgba(14, 124, 123, 0.45);
+    color-mix(in srgb,var(--accent) 45%,transparent);
 
   background: var(--accent-soft-2);
 
-  box-shadow:
-    0 5px 18px rgba(14, 124, 123, 0.07);
+  box-shadow: none;
 }
 
 .upcoming-top {
@@ -451,7 +463,7 @@ button {
 
   background: var(--done-soft);
 
-  color: #24734b;
+  color: var(--good);
 
   font-size: 10.5px;
   font-weight: 700;
@@ -468,7 +480,7 @@ button {
 .upcoming-days.medium {
   background: var(--toets-soft);
 
-  color: #946000;
+  color: var(--toets);
 }
 
 .upcoming-date {
@@ -476,7 +488,7 @@ button {
 
   font-size: 11px;
 
-  color: #788491;
+  color: var(--muted);
 }
 
 .upcoming-planned {
@@ -485,15 +497,15 @@ button {
   padding-top: 9px;
 
   border-top:
-    1px solid #eef1f3;
+    1px solid var(--line);
 
   font-size: 11px;
 
-  color: #75808c;
+  color: var(--muted);
 }
 
 .upcoming-planned strong {
-  color: #24303b;
+  color: var(--ink);
 
   font-weight: 650;
 }
@@ -518,19 +530,13 @@ button {
   padding: 17px 19px;
 
   border:
-    1px solid rgba(224, 230, 234, 0.9);
+    1px solid color-mix(in srgb,var(--line) 90%,transparent);
 
   border-radius: 15px;
 
-  background:
-    linear-gradient(
-      135deg,
-      #ffffff,
-      #f9fcfc
-    );
+  background: var(--surface);
 
-  box-shadow:
-    0 5px 18px rgba(24, 32, 49, 0.035);
+  box-shadow: none;
 }
 
 .full-quiz-info {
@@ -569,7 +575,7 @@ button {
 }
 
 .full-quiz-meta {
-  color: #7d8894;
+  color: var(--muted);
 
   font-size: 11px;
 }
@@ -597,15 +603,14 @@ button {
 
 .panel {
   background:
-    rgba(255, 255, 255, 0.94);
+    var(--surface);
 
   border:
-    1px solid rgba(225, 231, 235, 0.85);
+    1px solid color-mix(in srgb,var(--line) 85%,transparent);
 
   border-radius: 18px;
 
-  box-shadow:
-    var(--shadow);
+  box-shadow: none;
 
   overflow: hidden;
 }
@@ -625,14 +630,14 @@ button {
   top: 86px;
 
   background:
-    rgba(250, 252, 252, 0.94);
+    var(--soft);
 }
 
 .sidebar-title {
   margin:
     6px 7px 12px;
 
-  color: #929ca6;
+  color: var(--muted);
 
   font-size: 10.5px;
   font-weight: 750;
@@ -672,7 +677,7 @@ button {
 }
 
 .topic-btn:hover {
-  background: #f0f4f4;
+  background: var(--soft);
 }
 
 .topic-btn.active {
@@ -698,13 +703,13 @@ button {
 
   gap: 7px;
 
-  color: #8a95a0;
+  color: var(--muted);
 
   font-size: 10.5px;
 }
 
 .topic-btn.active .topic-meta {
-  color: #608886;
+  color: var(--muted);
 }
 
 
@@ -715,10 +720,9 @@ button {
 .content {
   min-width: 0;
 
-  background: #ffffff;
+  background: var(--surface);
 
-  box-shadow:
-    0 10px 30px rgba(24, 32, 49, 0.04);
+  box-shadow: none;
 }
 
 .content-panel {
@@ -787,7 +791,7 @@ button {
 
   padding: 4px;
 
-  background: #f2f5f6;
+  background: var(--soft);
 
   border: 0;
 
@@ -799,7 +803,7 @@ button {
 
   background: transparent;
 
-  color: #6a7581;
+  color: var(--muted);
 
   border-radius: 8px;
 
@@ -816,19 +820,17 @@ button {
 
 .tab-btn:hover {
   background:
-    rgba(255, 255, 255, 0.7);
+    var(--surface);
 
-  color: #26313c;
+  color: var(--ink);
 }
 
 .tab-btn.active {
-  background: #ffffff;
+  background: var(--surface);
 
   color: var(--ink);
 
-  box-shadow:
-    0 1px 3px rgba(24, 32, 49, 0.07),
-    0 3px 8px rgba(24, 32, 49, 0.03);
+  box-shadow: none;
 }
 
 
@@ -900,7 +902,7 @@ button {
 /* tekst selecteren */
 .summary-content::selection {
   background:
-    rgba(14, 124, 123, 0.18);
+    color-mix(in srgb,var(--accent) 18%,transparent);
 }
 
 
@@ -914,11 +916,11 @@ button {
 
   text-align: center;
 
-  background: #f8fafb;
+  background: var(--soft);
 
   border-radius: 12px;
 
-  color: #7d8894;
+  color: var(--muted);
 
   font-size: 13px;
 }
@@ -942,7 +944,7 @@ button {
 
   margin-bottom: 12px;
 
-  color: #75818d;
+  color: var(--muted);
 
   font-size: 11.5px;
 }
@@ -951,16 +953,11 @@ button {
   min-height: 290px;
 
   border:
-    1px solid #e0e6ea;
+    1px solid var(--line);
 
   border-radius: 18px;
 
-  background:
-    linear-gradient(
-      145deg,
-      #ffffff,
-      #fafcfc
-    );
+  background: var(--surface);
 
   padding: 38px 30px;
 
@@ -971,8 +968,7 @@ button {
 
   text-align: center;
 
-  box-shadow:
-    0 10px 28px rgba(24, 32, 49, 0.05);
+  box-shadow: none;
 
   transition:
     transform 0.15s ease,
@@ -982,8 +978,7 @@ button {
 .flashcard:hover {
   transform: translateY(-2px);
 
-  box-shadow:
-    0 14px 34px rgba(24, 32, 49, 0.07);
+  box-shadow: none;
 }
 
 .flashcard .front,
@@ -995,7 +990,7 @@ button {
 
   line-height: 1.5;
 
-  color: #25303b;
+  color: var(--ink);
 }
 
 .flashcard .back {
@@ -1003,13 +998,13 @@ button {
 
   font-weight: 500;
 
-  color: #3c4854;
+  color: var(--ink);
 }
 
 .flash-hint {
   margin-top: 17px;
 
-  color: #9aa3ad;
+  color: var(--muted);
 
   font-size: 10.5px;
 }
@@ -1050,11 +1045,11 @@ button {
   padding: 15px 16px;
 
   border:
-    1px solid #e4e9ed;
+    1px solid var(--line);
 
   border-radius: 12px;
 
-  background: #ffffff;
+  background: var(--surface);
 
   transition:
     border-color 0.15s ease,
@@ -1062,10 +1057,9 @@ button {
 }
 
 .quiz-card:hover {
-  border-color: #d2dadd;
+  border-color: var(--line);
 
-  box-shadow:
-    0 5px 16px rgba(24, 32, 49, 0.04);
+  box-shadow: none;
 }
 
 .quiz-card h3 {
@@ -1076,7 +1070,7 @@ button {
 }
 
 .quiz-meta {
-  color: #7d8894;
+  color: var(--muted);
 
   font-size: 10.5px;
 }
@@ -1102,29 +1096,28 @@ button {
 
   margin-bottom: 14px;
 
-  color: #74808c;
+  color: var(--muted);
 
   font-size: 11.5px;
 }
 
 .question-box {
   border:
-    1px solid #e3e8ec;
+    1px solid var(--line);
 
   border-radius: 15px;
 
   padding: 22px;
 
-  background: #ffffff;
+  background: var(--surface);
 
-  box-shadow:
-    0 5px 18px rgba(24, 32, 49, 0.025);
+  box-shadow: none;
 }
 
 .question-text {
   margin-bottom: 19px;
 
-  color: #26323d;
+  color: var(--ink);
 
   font-size: 16.5px;
   font-weight: 650;
@@ -1146,15 +1139,15 @@ button {
   text-align: left;
 
   border:
-    1px solid #e0e5e9;
+    1px solid var(--line);
 
-  background: #ffffff;
+  background: var(--surface);
 
   border-radius: 10px;
 
   padding: 12px 13px;
 
-  color: #35414d;
+  color: var(--ink);
 
   font-size: 13px;
 
@@ -1167,32 +1160,32 @@ button {
 }
 
 .option-btn:hover {
-  background: #f7f9fa;
+  background: var(--soft);
 
-  border-color: #cfd8dd;
+  border-color: var(--line);
 }
 
 .option-btn.selected {
   border-color:
-    rgba(14, 124, 123, 0.55);
+    color-mix(in srgb,var(--accent) 55%,transparent);
 
   background: var(--accent-soft);
 }
 
 .option-btn.correct {
-  border-color: #62a87c;
+  border-color: var(--good);
 
   background: var(--done-soft);
 
-  color: #175f38;
+  color: var(--good);
 }
 
 .option-btn.wrong {
-  border-color: #dc8882;
+  border-color: var(--bad);
 
   background: var(--missed-soft);
 
-  color: #9f2828;
+  color: var(--bad);
 }
 
 .quiz-answer-input {
@@ -1203,7 +1196,7 @@ button {
   resize: vertical;
 
   border:
-    1px solid #dfe5e9;
+    1px solid var(--line);
 
   border-radius: 11px;
 
@@ -1224,10 +1217,9 @@ button {
   outline: none;
 
   border-color:
-    rgba(14, 124, 123, 0.55);
+    color-mix(in srgb,var(--accent) 55%,transparent);
 
-  box-shadow:
-    0 0 0 3px rgba(14, 124, 123, 0.08);
+  box-shadow: 0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent);
 }
 
 .explanation {
@@ -1235,14 +1227,14 @@ button {
 
   padding: 14px 15px;
 
-  background: #f5f8f8;
+  background: var(--soft);
 
   border-left:
     3px solid var(--accent);
 
   border-radius: 8px;
 
-  color: #45515d;
+  color: var(--muted);
 
   font-size: 12.5px;
 
@@ -1282,7 +1274,7 @@ button {
 .result-label {
   margin-top: 5px;
 
-  color: #75808d;
+  color: var(--muted);
 
   font-size: 12px;
 }
@@ -1308,15 +1300,14 @@ button {
   padding: 13px 15px;
 
   background:
-    rgba(255, 255, 255, 0.88);
+    var(--surface);
 
   border:
-    1px solid rgba(225, 231, 235, 0.85);
+    1px solid color-mix(in srgb,var(--line) 85%,transparent);
 
   border-radius: 14px;
 
-  box-shadow:
-    0 3px 14px rgba(24, 32, 49, 0.035);
+  box-shadow: none;
 
   transition:
     transform 0.15s ease,
@@ -1327,10 +1318,9 @@ button {
 .chip:hover {
   transform: translateY(-2px);
 
-  border-color: #d3dcdf;
+  border-color: var(--line);
 
-  box-shadow:
-    0 8px 24px rgba(24, 32, 49, 0.07);
+  box-shadow: none;
 }
 
 .chip .name {
@@ -1390,7 +1380,7 @@ button {
   border-left:
     4px solid var(--missed);
 
-  color: #7a160d;
+  color: var(--bad);
 
   padding: 13px 16px;
 
@@ -1411,15 +1401,15 @@ button {
 .btn-missed {
   background: var(--missed);
 
-  color: #ffffff;
+  color: var(--accent-ink);
 
   border-color: var(--missed);
 }
 
 .btn-missed:hover {
-  background: #97160c;
+  background: var(--bad);
 
-  border-color: #97160c;
+  border-color: var(--bad);
 }
 
 
@@ -1476,9 +1466,9 @@ button {
 
   border-radius: 50%;
 
-  background: #f3f6f7;
+  background: var(--soft);
 
-  color: #52606c;
+  color: var(--muted);
 
   font-size: 16px;
 
@@ -1515,7 +1505,7 @@ button {
 
   text-align: center;
 
-  color: #98a2ad;
+  color: var(--muted);
 
   font-size: 10.5px;
   font-weight: 700;
@@ -1572,13 +1562,13 @@ button {
 }
 
 .day:hover {
-  background: #f0f4f4;
+  background: var(--soft);
 
   transform: scale(0.96);
 }
 
 .day.other {
-  color: #c2c9cf;
+  color: var(--muted-light);
 }
 
 .day.today {
@@ -1586,35 +1576,31 @@ button {
 
   font-weight: 700;
 
-  box-shadow:
-    inset 0 0 0 1.5px var(--accent);
+  box-shadow: none;
 }
 
 .day.selected {
   background: var(--accent);
 
-  color: #ffffff;
+  color: var(--accent-ink);
 
   font-weight: 700;
 
-  box-shadow:
-    0 4px 12px rgba(14, 124, 123, 0.18);
+  box-shadow: none;
 }
 
 .day.toets {
   background: var(--toets-soft);
 
-  color: #8d5415;
+  color: var(--toets);
 }
 
 .day.toets.selected {
   background: var(--accent);
 
-  color: #ffffff;
+  color: var(--accent-ink);
 
-  box-shadow:
-    0 4px 12px rgba(14, 124, 123, 0.18),
-    inset 0 0 0 2px rgba(180, 83, 9, 0.55);
+  box-shadow: inset 0 0 0 2px var(--toets);
 }
 
 .day .dot {
@@ -1648,7 +1634,7 @@ button {
 
 .day.selected .dot i {
   background:
-    rgba(255, 255, 255, 0.82);
+    var(--surface);
 }
 
 .day .tflag {
@@ -1666,7 +1652,7 @@ button {
 }
 
 .day.selected .tflag {
-  background: #ffffff;
+  background: var(--surface);
 }
 
 
@@ -1734,13 +1720,13 @@ button {
 
 .task + .task {
   border-top:
-    1px solid #f0f2f4;
+    1px solid var(--line);
 
   border-radius: 0;
 }
 
 .task:hover {
-  background: #f8faf9;
+  background: var(--soft);
 }
 
 .task:hover .del {
@@ -1756,7 +1742,7 @@ button {
   margin-top: 2px;
 
   border:
-    1.5px solid #c7d0d6;
+    1.5px solid var(--line);
 
   border-radius: 50%;
 
@@ -1791,7 +1777,7 @@ button {
   width: 5px;
   height: 9px;
 
-  border: solid #ffffff;
+  border: solid var(--line);
 
   border-width:
     0 2px 2px 0;
@@ -1808,7 +1794,7 @@ button {
 }
 
 .task .title {
-  color: #2c3742;
+  color: var(--ink);
 
   font-size: 14px;
   font-weight: 500;
@@ -1839,7 +1825,7 @@ button {
 
   background: none;
 
-  color: #98a1ab;
+  color: var(--muted);
 
   padding: 1px 4px;
 
@@ -1863,7 +1849,7 @@ button {
 
 .add {
   border-top:
-    1px solid #edf0f2;
+    1px solid var(--line);
 
   padding:
     16px 18px 18px;
@@ -1874,20 +1860,20 @@ button {
 
   gap: 9px;
 
-  background: #fafcfc;
+  background: var(--soft);
 }
 
 .add input[type="text"] {
   width: 100%;
 
   border:
-    1px solid #e0e6e9;
+    1px solid var(--line);
 
   border-radius: 10px;
 
   padding: 10px 12px;
 
-  background: #ffffff;
+  background: var(--surface);
 
   color: var(--ink);
 
@@ -1899,17 +1885,16 @@ button {
 }
 
 .add input[type="text"]::placeholder {
-  color: #a3abb4;
+  color: var(--muted);
 }
 
 .add input[type="text"]:focus {
   outline: none;
 
   border-color:
-    rgba(14, 124, 123, 0.6);
+    color-mix(in srgb,var(--accent) 60%,transparent);
 
-  box-shadow:
-    0 0 0 3px rgba(14, 124, 123, 0.08);
+  box-shadow: 0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent);
 }
 
 .add-row {
@@ -1922,13 +1907,13 @@ button {
   flex: 1;
 
   border:
-    1px solid #e0e6e9;
+    1px solid var(--line);
 
   border-radius: 10px;
 
   padding: 10px 12px;
 
-  background: #ffffff;
+  background: var(--surface);
 
   color: var(--ink);
 
@@ -1943,10 +1928,9 @@ button {
   outline: none;
 
   border-color:
-    rgba(14, 124, 123, 0.6);
+    color-mix(in srgb,var(--accent) 60%,transparent);
 
-  box-shadow:
-    0 0 0 3px rgba(14, 124, 123, 0.08);
+  box-shadow: 0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent);
 }
 
 
@@ -1964,28 +1948,21 @@ button {
 
   padding: 24px;
 
-  background:
-    radial-gradient(
-      circle at 50% 18%,
-      rgba(14, 124, 123, 0.08),
-      transparent 34%
-    ),
-    var(--paper);
+  background: var(--surface);
 }
 
 .auth {
   width: min(400px, 100%);
 
   background:
-    rgba(255, 255, 255, 0.96);
+    var(--surface);
 
   border:
-    1px solid rgba(225, 231, 235, 0.85);
+    1px solid color-mix(in srgb,var(--line) 85%,transparent);
 
   border-radius: 20px;
 
-  box-shadow:
-    0 18px 50px rgba(24, 32, 49, 0.08);
+  box-shadow: none;
 
   padding: 34px;
 }
@@ -2017,7 +1994,7 @@ button {
 
   margin-bottom: 6px;
 
-  color: #53616e;
+  color: var(--muted);
 
   font-size: 12px;
   font-weight: 600;
@@ -2028,13 +2005,13 @@ button {
   width: 100%;
 
   border:
-    1px solid #dde4e8;
+    1px solid var(--line);
 
   border-radius: 10px;
 
   padding: 11px 13px;
 
-  background: #ffffff;
+  background: var(--surface);
 
   color: var(--ink);
 
@@ -2050,10 +2027,9 @@ button {
   outline: none;
 
   border-color:
-    rgba(14, 124, 123, 0.6);
+    color-mix(in srgb,var(--accent) 60%,transparent);
 
-  box-shadow:
-    0 0 0 3px rgba(14, 124, 123, 0.08);
+  box-shadow: 0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent);
 }
 
 .auth .btn,
@@ -2107,13 +2083,13 @@ button {
 .msg.err {
   background: var(--missed-soft);
 
-  color: #7a160d;
+  color: var(--bad);
 }
 
 .msg.ok {
   background: var(--done-soft);
 
-  color: #14532d;
+  color: var(--good);
 }
 
 
@@ -2131,16 +2107,15 @@ button {
   background: var(--toets-soft);
 
   border:
-    1px solid #ebc79a;
+    1px solid var(--toets);
 
   border-radius: 14px;
 
-  color: #713f12;
+  color: var(--toets);
 
   font-size: 14px;
 
-  box-shadow:
-    0 8px 30px rgba(24, 32, 49, 0.04);
+  box-shadow: none;
 }
 
 .config-warn h2 {
@@ -2150,7 +2125,7 @@ button {
 }
 
 .config-warn code {
-  background: #ffffff;
+  background: var(--surface);
 
   padding: 2px 6px;
 
@@ -2179,9 +2154,9 @@ button {
 
   border-radius: 999px;
 
-  background: #f1f4f6;
+  background: var(--soft);
 
-  color: #697682;
+  color: var(--muted);
 
   font-size: 10px;
   font-weight: 650;
