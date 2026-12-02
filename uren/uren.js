@@ -146,6 +146,19 @@ function applyTheme(){
 }
 $('thema').addEventListener('click',e=>{const b=e.target.closest('[data-thema]');if(!b)return;S.theme=b.dataset.thema;applyTheme();save()});
 
+/* menu op de computer in- en uitklappen */
+function zetMenu(klein){
+  document.documentElement.classList.toggle('menu-klein',klein);
+  $('inklap').setAttribute('aria-expanded',!klein);
+  $('inklap').setAttribute('aria-label',klein?'Menu uitklappen':'Menu inklappen');
+  $('inklap').title=klein?'Menu uitklappen':'Menu inklappen';
+}
+zetMenu(document.documentElement.classList.contains('menu-klein'));
+$('inklap').addEventListener('click',()=>{
+  const klein=!document.documentElement.classList.contains('menu-klein');
+  zetMenu(klein);try{localStorage.setItem('uren-menu',klein?'klein':'groot')}catch(e){}
+});
+
 /* tabs */
 function go(t){
   document.querySelectorAll('[data-tab]').forEach(s=>s.classList.toggle('hidden',s.dataset.tab!==t));
