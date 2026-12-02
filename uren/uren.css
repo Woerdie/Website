@@ -73,18 +73,22 @@ nav.tabs button[aria-selected=true]{color:var(--acc)}
 .wd span{text-align:center;font-size:12px;color:var(--mute);font-weight:600;padding-bottom:4px}
 .cal button{position:relative;aspect-ratio:1/1.05;min-height:44px;border:0;border-radius:12px;background:var(--bg);color:var(--ink);display:grid;align-content:center;justify-items:center;gap:1px;padding:2px;font-weight:600;font-size:15px;font-variant-numeric:tabular-nums}
 .cal button small{font-size:11px;font-weight:600;color:var(--mute);line-height:1}
+.cal button em{font-style:normal;font-size:10px;font-weight:600;color:var(--mute)}
+.cal button.vorig{background:transparent;box-shadow:inset 0 0 0 1px var(--line)}
+.cal button.vorig.uren{background:light-dark(#dbe3f6,#1c2d5c);box-shadow:none}
+.cal button.gekozen em{color:#fff}
 .cal button.leeg{visibility:hidden}
 .cal button.uren{background:light-dark(#dbe3f6,#1c2d5c)}
 .cal button.uren small{color:var(--ink)}
 .cal button.vandaag{box-shadow:inset 0 0 0 2px var(--fill)}
 .cal button.pay::after{content:"€";position:absolute;top:3px;right:5px;font-size:10px;font-weight:700;color:var(--acc)}
 .cal button.pay{background:light-dark(#fde3ee,#3a1530)}
-.cal button.gekozen{background:var(--acc);color:#fff}
+.cal button.gekozen,.cal button.vorig.gekozen{background:var(--acc);color:#fff;box-shadow:none}
 .cal button.gekozen small,.cal button.gekozen::after{color:#fff}
 .legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;font-size:12px;color:var(--mute)}
 .legend span{display:inline-flex;align-items:center;gap:6px}
 .legend i{width:12px;height:12px;border-radius:4px;display:inline-block}
-.lg-uren{background:light-dark(#dbe3f6,#1c2d5c)}.lg-pay{background:light-dark(#fde3ee,#3a1530);box-shadow:inset 0 0 0 1px var(--acc)}.lg-today{box-shadow:inset 0 0 0 2px var(--fill)}
+.lg-uren{background:light-dark(#dbe3f6,#1c2d5c)}.lg-pay{background:light-dark(#fde3ee,#3a1530);box-shadow:inset 0 0 0 1px var(--acc)}.lg-vorig{box-shadow:inset 0 0 0 1px var(--line)}.lg-today{box-shadow:inset 0 0 0 2px var(--fill)}
 .paynote{margin:10px 0 0;font-size:14px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .paynote b{color:var(--acc);white-space:nowrap}
 @media(max-width:360px){.cal button{font-size:13px}.cal button small{font-size:10px}}
