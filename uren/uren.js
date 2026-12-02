@@ -34,7 +34,27 @@ function save(){
 }
 /* rekenen */
 const net=()=>S.wage*(1-Math.min(Math.max(S.tax,0),100)/100);
-const monthShifts=m=>S.shifts.filter(s=>s.d.slice(0,7)===m);
+/* uitbetaling: vaste dag in de maand, ook in het weekend */
+const ds=(y,m,d)=>{const t=new Date(y,m,d);return t.getFullYear()+'-'+pad(t.getMonth()+1)+'-'+pad(t.getDate())};
+const lastDay=(y,mo)=>new Date(y,mo,0).getDate();
+function payDate(m){
+  if(!S.payDay)return null;
+  const[y,mo]=m.split('-').map(Number);
+  return ds(y,mo-1,Math.min(S.payDay,lastDay(y,mo)));
+}
+/* periode van maand m: dag na de grens vorige maand t/m de grens deze maand (grens 20: 21 nov t/m 20 dec) */
+function period(m){
+  const[y,mo]=m.split('-').map(Number);
+  const pm=mo===1?[y-1,12]:[y,mo-1];
+  return {from:ds(pm[0],pm[1]-1,Math.min(S.cutoff,lastDay(pm[0],pm[1]))+1),to:ds(y,mo-1,Math.min(S.cutoff,lastDay(y,mo)))};
+}
+/* bij welke maand hoort een datum */
+function periodKey(d){
+  const[y,mo,da]=d.split('-').map(Number);
+  if(da>Math.min(S.cutoff,lastDay(y,mo))){const t=new Date(y,mo,1);return t.getFullYear()+'-'+pad(t.getMonth()+1)}
+  return d.slice(0,7);
+}
+const monthShifts=m=>{const P=period(m);return S.shifts.filter(s=>s.d>=P.from&&s.d<=P.to)};
 const earnOf=m=>monthShifts(m).reduce((t,s)=>t+s.h,0)*net();
 function alloc(m){
   const earn=earnOf(m),need=S.pots.reduce((t,p)=>t+Math.max(p.a,0),0);
@@ -49,23 +69,6 @@ function alloc(m){
   const f=earn/need;S.pots.forEach((p,i)=>out[i].v=Math.max(p.a,0)*f);
   return {out,earn,need,rest:earn-need};
 }
-/* uitbetaling: vaste dag in de maand, ook in het weekend */
-const ds=(y,m,d)=>{const t=new Date(y,m,d);return t.getFullYear()+'-'+pad(t.getMonth()+1)+'-'+pad(t.getDate())};
-const lastDay=(y,mo)=>new Date(y,mo,0).getDate();
-function payDate(m){
-  if(!S.payDay)return null;
-  const[y,mo]=m.split('-').map(Number);
-  return ds(y,mo-1,Math.min(S.payDay,lastDay(y,mo)));
-}
-/* periode die in maand m wordt uitbetaald: dag na de grens vorige maand t/m de grens deze maand */
-function payPeriod(m){
-  const[y,mo]=m.split('-').map(Number);
-  const pm=mo===1?[y-1,12]:[y,mo-1];
-  const startD=Math.min(S.cutoff,lastDay(pm[0],pm[1]))+1;
-  const from=ds(pm[0],pm[1]-1,startD),to=ds(y,mo-1,Math.min(S.cutoff,lastDay(y,mo)));
-  const h=S.shifts.filter(s=>s.d>=from&&s.d<=to).reduce((t,s)=>t+s.h,0);
-  return {from,to,h,bedrag:h*net()};
-}
 function mlabel(m){const[y,mo]=m.split('-').map(Number);return new Date(y,mo-1,1).toLocaleDateString('nl-NL',{month:'long',year:'numeric'})}
 function shiftM(m,d){const[y,mo]=m.split('-').map(Number);const t=new Date(y,mo-1+d,1);return t.getFullYear()+'-'+pad(t.getMonth()+1)}
 
@@ -75,12 +78,13 @@ function render(){
   const h=ms.reduce((t,s)=>t+s.h,0),A=alloc(cur);
   $('mlabel').textContent=mlabel(cur);
   $('earn').textContent=E(A.earn);
-  $('earnsub').textContent=S.wage>0?`${hrs(h)} uur · ${ms.length} ${ms.length===1?'dienst':'diensten'}`:'Stel je uurloon in';
+  const P=period(cur),kort=d=>new Date(d+'T12:00').toLocaleDateString('nl-NL',{day:'numeric',month:'short'});
+  $('earnsub').textContent=S.wage>0?`${hrs(h)} uur · ${kort(P.from)} t/m ${kort(P.to)}`:'Stel je uurloon in';
   $('krl').textContent=A.rest<0?'Tekort':'Over';
   $('kr').textContent=E(Math.abs(A.rest));
   $('chip').classList.toggle('neg',A.rest<0);
   $('nowage').hidden=S.wage>0;
-  $('shh').textContent='Diensten in '+mlabel(cur).split(' ')[0];
+  $('shh').textContent=`Diensten ${kort(P.from)} t/m ${kort(P.to)}`;
   $('shifts').innerHTML=ms.length?ms.map(s=>{
     const dt=new Date(s.d+'T12:00').toLocaleDateString('nl-NL',{weekday:'short',day:'numeric',month:'short'});
     return `<li><span>${esc(dt)}</span><span class="num mute">${hrs(s.h)} u</span><b class="num">${E(s.h*net())}</b><button class="x" data-del="${esc(s.id)}" aria-label="Verwijder dienst ${esc(dt)}">×</button></li>`}).join('')
@@ -92,7 +96,7 @@ function render(){
   $('allocnote').innerHTML=A.earn<=0?'Voeg uren toe om te zien hoe je geld verdeeld wordt.'
     :A.rest<0?`<span class="warn">Je komt ${esc(E(-A.rest))} tekort</span> voor je vaste bedragen (${esc(E(A.need))}). Elk potje krijgt ${Math.round(A.earn/A.need*100)}% van zijn bedrag.`
     :`Vaste bedragen samen ${esc(E(A.need))}. De rest van ${esc(E(A.rest))} gaat naar ${esc(S.rest)}.`;
-  const months=[...new Set(S.shifts.map(s=>s.d.slice(0,7)))].filter(m=>m<=cur);
+  const months=[...new Set(S.shifts.map(s=>periodKey(s.d)))].filter(m=>m<=cur);
   const tot=S.pots.map(p=>p.s);
   months.forEach(m=>alloc(m).out.forEach((o,i)=>tot[i]+=o.v));
   $('saldotot').textContent=E(tot.reduce((a,b)=>a+b,0));
@@ -101,22 +105,23 @@ function render(){
   renderCal();preview();renderSettings();applyTheme();
 }
 function renderCal(){
-  const[y,mo]=cur.split('-').map(Number),first=(new Date(y,mo-1,1).getDay()+6)%7,days=new Date(y,mo,0).getDate();
-  const pd=payDate(cur),td=today(),sel=$('fd').value,per={};
+  const P=period(cur),pd=payDate(cur),pays=[payDate(shiftM(cur,-1)),pd,payDate(shiftM(cur,1))],td=today(),sel=$('fd').value,per={};
   monthShifts(cur).forEach(s=>per[s.d]=(per[s.d]||0)+s.h);
+  const start=new Date(P.from+'T12:00'),end=new Date(P.to+'T12:00');
   let html='';
-  for(let i=0;i<first;i++)html+='<button class="leeg" tabindex="-1" aria-hidden="true"></button>';
-  for(let d=1;d<=days;d++){
-    const ds=cur+'-'+pad(d),h=per[ds],c=[h?'uren':'',ds===pd?'pay':'',ds===td?'vandaag':'',ds===sel?'gekozen':''].join(' ');
-    const lab=new Date(y,mo-1,d).toLocaleDateString('nl-NL',{weekday:'long',day:'numeric',month:'long'})+(h?', '+hrs(h)+' uur':'')+(ds===pd?', uitbetaling':'');
-    html+=`<button type="button" class="${c}" data-day="${ds}" aria-label="${esc(lab)}" aria-pressed="${ds===sel}">${d}${h?`<small>${hrs(h)}u</small>`:''}</button>`;
+  for(let i=0;i<(start.getDay()+6)%7;i++)html+='<button class="leeg" tabindex="-1" aria-hidden="true"></button>';
+  for(const d=new Date(start);d<=end;d.setDate(d.getDate()+1)){
+    const day=ds(d.getFullYear(),d.getMonth(),d.getDate()),h=per[day],vorig=day.slice(0,7)!==cur;
+    const c=[h?'uren':'',pays.includes(day)?'pay':'',day===td?'vandaag':'',day===sel?'gekozen':'',vorig?'vorig':''].join(' ');
+    const lab=d.toLocaleDateString('nl-NL',{weekday:'long',day:'numeric',month:'long'})+(h?', '+hrs(h)+' uur':'')+(pays.includes(day)?', uitbetaling':'');
+    const nr=(d.getDate()===1||day===P.from)?`${d.getDate()} <em>${d.toLocaleDateString('nl-NL',{month:'short'}).replace('.','')}</em>`:d.getDate();
+    html+=`<button type="button" class="${c}" data-day="${day}" aria-label="${esc(lab)}" aria-pressed="${day===sel}"><span>${nr}</span>${h?`<small>${hrs(h)}u</small>`:''}</button>`;
   }
   $('cal').innerHTML=html;
   $('addh').textContent=sel?'Uren op '+new Date(sel+'T12:00').toLocaleDateString('nl-NL',{weekday:'short',day:'numeric',month:'short'}):'Uren invoeren';
   if(!pd){$('paynote').innerHTML='<span class="mute">Stel je uitbetaaldag in bij Instellingen.</span>';return}
-  const P=payPeriod(cur),kort=d=>new Date(d+'T12:00').toLocaleDateString('nl-NL',{day:'numeric',month:'short'});
   const pdl=new Date(pd+'T12:00').toLocaleDateString('nl-NL',{weekday:'short',day:'numeric',month:'short'});
-  $('paynote').innerHTML=`<span>Uitbetaling ${esc(pdl)} <span class="mute">over ${esc(kort(P.from))} t/m ${esc(kort(P.to))}, ${esc(hrs(P.h))} uur</span></span><b>${esc(E(P.bedrag))}</b>`;
+  $('paynote').innerHTML=`<span>Uitbetaling ${esc(pdl)}</span><b>${esc(E(earnOf(cur)))}</b>`;
 }
 function preview(){const h=num($('fh').value);$('fprev').textContent=E(h*net());[...$('quick').children].forEach(b=>b.classList.toggle('on',num(b.textContent)===h))}
 function renderSettings(){
@@ -160,7 +165,7 @@ $('next').addEventListener('click',()=>{cur=shiftM(cur,1);render()});
 document.querySelectorAll('[data-step]').forEach(b=>b.addEventListener('click',()=>{const v=Math.min(24,Math.max(0,num($('fh').value)+num(b.dataset.step)));$('fh').value=dec(v);preview()}));
 $('quick').addEventListener('click',e=>{if(e.target.tagName==='BUTTON'){$('fh').value=e.target.textContent;preview()}});
 $('fh').addEventListener('input',preview);
-$('fd').addEventListener('change',()=>{const d=$('fd').value;if(d&&d.slice(0,7)!==cur)cur=d.slice(0,7);render()});
+$('fd').addEventListener('change',()=>{const d=$('fd').value;if(d)cur=periodKey(d);render()});
 $('cal').addEventListener('click',e=>{
   const b=e.target.closest('[data-day]');if(!b)return;
   $('fd').value=b.dataset.day;renderCal();
@@ -173,7 +178,7 @@ $('addf').addEventListener('submit',e=>{
   const d=$('fd').value,h=num($('fh').value);
   if(!d||h<=0||h>24){$('fh').focus();return}
   S.shifts.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),d,h});
-  cur=d.slice(0,7);save();render();toast(`${hrs(h)} uur toegevoegd`,null);
+  cur=periodKey(d);save();render();toast(`${hrs(h)} uur toegevoegd`,null);
 });
 $('shifts').addEventListener('click',e=>{
   const id=e.target.closest('[data-del]')?.dataset.del;if(!id)return;
@@ -204,9 +209,9 @@ async function start(){
   if(mail!==EIGENAAR){location.replace('../#account');return}
   document.documentElement.classList.remove('gesloten');
   try{const r=localStorage.getItem(CK);if(r)S=clean(JSON.parse(r))}catch(e){}
-  render();
+  cur=periodKey(today());render();
   const online=await laadAccountData('uren');
-  if(online){S=clean(online);try{localStorage.setItem(CK,JSON.stringify(S))}catch(e){}render();$('status').textContent='Opgeslagen in je account'}
+  if(online){S=clean(online);cur=periodKey(today());try{localStorage.setItem(CK,JSON.stringify(S))}catch(e){}render();$('status').textContent='Opgeslagen in je account'}
   else if(S.shifts.length||S.wage){await bewaarAccountData('uren',S);$('status').textContent='Opgeslagen in je account'}
   if(!S.wage)go('instellingen');
 }
