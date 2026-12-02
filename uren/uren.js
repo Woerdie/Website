@@ -1,0 +1,160 @@
+{
+
+const EIGENAAR='daan.woerdman@gmail.com';
+const DEF={wage:0,tax:0,rest:'Sparen',pots:[
+ {n:'Vakantie Anna',a:100,s:0},{n:'Vakantie jongens',a:100,s:0},{n:'Peaks',a:100,s:0},{n:'Andere vakanties',a:0,s:0},
+ {n:'Abonnementen',a:75,s:0},{n:'Ziekte',a:50,s:0},{n:'Verzekeringen',a:50,s:0},{n:'Uitgeven',a:100,s:0},
+ {n:'Kleding',a:50,s:0},{n:'School',a:75,s:0},{n:'Sparen',a:100,s:0}],shifts:[]};
+const $=id=>document.getElementById(id);
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>{const n=parseFloat(String(v??'').replace(',','.'));return isFinite(n)?n:0};
+const eur=new Intl.NumberFormat('nl-NL',{style:'currency',currency:'EUR'});
+const E=n=>eur.format(n);
+const hrs=n=>n.toLocaleString('nl-NL',{maximumFractionDigits:2});
+const dec=n=>String(n).replace('.',',');
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+
+function clean(o){
+  o=o&&typeof o==='object'?o:{};
+  const pots=Array.isArray(o.pots)?o.pots.map(p=>({n:String(p&&p.n||'Potje').slice(0,40),a:num(p&&p.a),s:num(p&&p.s)})):DEF.pots.map(p=>({...p}));
+  const shifts=Array.isArray(o.shifts)?o.shifts.filter(s=>s&&/^\d{4}-\d{2}-\d{2}$/.test(s.d)).map(s=>({id:String(s.id||Math.random().toString(36).slice(2)),d:s.d,h:num(s.h)})):[];
+  return {wage:num(o.wage),tax:num(o.tax),rest:String(o.rest||'Sparen'),pots,shifts};
+}
+const CK='uren-potjes-v1';
+let S=clean(null),cur=today().slice(0,7);
+
+/* opslaan: lokaal direct, in je account na een korte pauze */
+let syncT=null;
+function save(){
+  try{localStorage.setItem(CK,JSON.stringify(S))}catch(e){}
+  $('status').textContent='Opslaan...';
+  clearTimeout(syncT);
+  syncT=setTimeout(async()=>{await bewaarAccountData('uren',S);$('status').textContent='Opgeslagen in je account'},800);
+}
+/* rekenen */
+const net=()=>S.wage*(1-Math.min(Math.max(S.tax,0),100)/100);
+const monthShifts=m=>S.shifts.filter(s=>s.d.slice(0,7)===m);
+const earnOf=m=>monthShifts(m).reduce((t,s)=>t+s.h,0)*net();
+function alloc(m){
+  const earn=earnOf(m),need=S.pots.reduce((t,p)=>t+Math.max(p.a,0),0);
+  const out=S.pots.map(p=>({n:p.n,v:0}));
+  if(earn<=0)return {out,earn,need,rest:0};
+  if(earn>=need||need===0){
+    S.pots.forEach((p,i)=>out[i].v=Math.max(p.a,0));
+    const rest=earn-need,ri=S.pots.findIndex(p=>p.n===S.rest);
+    if(ri>=0)out[ri].v+=rest;
+    return {out,earn,need,rest};
+  }
+  const f=earn/need;S.pots.forEach((p,i)=>out[i].v=Math.max(p.a,0)*f);
+  return {out,earn,need,rest:earn-need};
+}
+function mlabel(m){const[y,mo]=m.split('-').map(Number);return new Date(y,mo-1,1).toLocaleDateString('nl-NL',{month:'long',year:'numeric'})}
+function shiftM(m,d){const[y,mo]=m.split('-').map(Number);const t=new Date(y,mo-1+d,1);return t.getFullYear()+'-'+pad(t.getMonth()+1)}
+
+/* tekenen */
+function render(){
+  const ms=monthShifts(cur).sort((a,b)=>b.d.localeCompare(a.d));
+  const h=ms.reduce((t,s)=>t+s.h,0),A=alloc(cur);
+  $('mlabel').textContent=mlabel(cur);
+  $('earn').textContent=E(A.earn);
+  $('earnsub').textContent=S.wage>0?`${hrs(h)} uur · ${ms.length} ${ms.length===1?'dienst':'diensten'}`:'Stel je uurloon in';
+  $('krl').textContent=A.rest<0?'Tekort':'Over';
+  $('kr').textContent=E(Math.abs(A.rest));
+  $('chip').classList.toggle('neg',A.rest<0);
+  $('nowage').hidden=S.wage>0;
+  $('shh').textContent='Diensten in '+mlabel(cur).split(' ')[0];
+  $('shifts').innerHTML=ms.length?ms.map(s=>{
+    const dt=new Date(s.d+'T12:00').toLocaleDateString('nl-NL',{weekday:'short',day:'numeric',month:'short'});
+    return `<li><span>${esc(dt)}</span><span class="num mute">${hrs(s.h)} u</span><b class="num">${E(s.h*net())}</b><button class="x" data-del="${esc(s.id)}" aria-label="Verwijder dienst ${esc(dt)}">×</button></li>`}).join('')
+    :'<li class="empty" style="display:block">Nog geen uren in deze maand.</li>';
+  const max=Math.max(...A.out.map(o=>o.v),1);
+  $('alloc').innerHTML=A.out.map((o,i)=>{
+    const isRest=S.pots[i].n===S.rest&&A.rest>0;
+    return `<div class="pot${isRest?' rest':''}"><div class="pr"><span>${esc(o.n)}${isRest?' <small class="mute">+ rest</small>':''}</span><span class="num">${E(o.v)}</span></div><div class="track"><i style="width:${(o.v/max*100).toFixed(1)}%"></i></div></div>`}).join('');
+  $('allocnote').innerHTML=A.earn<=0?'Voeg uren toe om te zien hoe je geld verdeeld wordt.'
+    :A.rest<0?`<span class="warn">Je komt ${esc(E(-A.rest))} tekort</span> voor je vaste bedragen (${esc(E(A.need))}). Elk potje krijgt ${Math.round(A.earn/A.need*100)}% van zijn bedrag.`
+    :`Vaste bedragen samen ${esc(E(A.need))}. De rest van ${esc(E(A.rest))} gaat naar ${esc(S.rest)}.`;
+  const months=[...new Set(S.shifts.map(s=>s.d.slice(0,7)))].filter(m=>m<=cur);
+  const tot=S.pots.map(p=>p.s);
+  months.forEach(m=>alloc(m).out.forEach((o,i)=>tot[i]+=o.v));
+  $('saldotot').textContent=E(tot.reduce((a,b)=>a+b,0));
+  $('saldom').textContent=mlabel(cur);
+  $('saldo').innerHTML=S.pots.map((p,i)=>`<div class="pot"><div class="pr"><span>${esc(p.n)}</span><b class="num">${E(tot[i])}</b></div></div>`).join('');
+  preview();renderSettings();
+}
+function preview(){const h=num($('fh').value);$('fprev').textContent=E(h*net());[...$('quick').children].forEach(b=>b.classList.toggle('on',num(b.textContent)===h))}
+function renderSettings(){
+  const a=document.activeElement;
+  if(a&&a.tagName==='INPUT'&&a.closest('[data-tab=instellingen]'))return;
+  $('wage').value=S.wage?dec(S.wage):'';
+  $('tax').value=S.tax?dec(S.tax):'';
+  $('rest').innerHTML=S.pots.map(p=>`<option${p.n===S.rest?' selected':''}>${esc(p.n)}</option>`).join('');
+  $('peds').innerHTML=S.pots.map((p,i)=>`<div class="ped"><div class="nm"><input data-i="${i}" data-k="n" value="${esc(p.n)}" aria-label="Naam potje"><button class="x" type="button" data-rm="${i}" aria-label="Verwijder ${esc(p.n)}">×</button></div><div class="row2"><div><label>Per maand (€)</label><input data-i="${i}" data-k="a" inputmode="decimal" value="${esc(dec(p.a))}"></div><div><label>Startsaldo (€)</label><input data-i="${i}" data-k="s" inputmode="decimal" value="${esc(dec(p.s))}"></div></div></div>`).join('');
+}
+
+/* tabs */
+function go(t){
+  document.querySelectorAll('[data-tab]').forEach(s=>s.classList.toggle('hidden',s.dataset.tab!==t));
+  document.querySelectorAll('[data-go]').forEach(b=>b.setAttribute('aria-selected',b.dataset.go===t));
+  window.scrollTo(0,0);
+}
+document.querySelector('nav.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)go(b.dataset.go)});
+
+/* toast */
+let undoState=null,tt=null;
+function toast(msg,prev){undoState=prev;$('undo').style.display=prev?'':'none';$('toastt').textContent=msg;$('toast').style.display='flex';clearTimeout(tt);tt=setTimeout(()=>{$('toast').style.display='none';undoState=null},5000)}
+$('undo').addEventListener('click',()=>{if(undoState){S=undoState;undoState=null;save();render()}$('toast').style.display='none'});
+const snap=()=>JSON.parse(JSON.stringify(S));
+
+/* invoer */
+$('fd').value=today();
+$('prev').addEventListener('click',()=>{cur=shiftM(cur,-1);render()});
+$('next').addEventListener('click',()=>{cur=shiftM(cur,1);render()});
+document.querySelectorAll('[data-step]').forEach(b=>b.addEventListener('click',()=>{const v=Math.min(24,Math.max(0,num($('fh').value)+num(b.dataset.step)));$('fh').value=dec(v);preview()}));
+$('quick').addEventListener('click',e=>{if(e.target.tagName==='BUTTON'){$('fh').value=e.target.textContent;preview()}});
+$('fh').addEventListener('input',preview);
+$('addf').addEventListener('submit',e=>{
+  e.preventDefault();
+  const d=$('fd').value,h=num($('fh').value);
+  if(!d||h<=0||h>24){$('fh').focus();return}
+  S.shifts.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),d,h});
+  cur=d.slice(0,7);save();render();toast(`${hrs(h)} uur toegevoegd`,null);
+});
+$('shifts').addEventListener('click',e=>{
+  const id=e.target.closest('[data-del]')?.dataset.del;if(!id)return;
+  const prev=snap();S.shifts=S.shifts.filter(s=>s.id!==id);save();render();toast('Dienst verwijderd',prev);
+});
+$('wage').addEventListener('input',e=>{S.wage=num(e.target.value);save();render()});
+$('tax').addEventListener('input',e=>{S.tax=num(e.target.value);save();render()});
+$('rest').addEventListener('change',e=>{S.rest=e.target.value;save();render()});
+$('peds').addEventListener('input',e=>{
+  const t=e.target,i=+t.dataset.i,k=t.dataset.k;if(!S.pots[i]||!k)return;
+  if(k==='n'){const old=S.pots[i].n;S.pots[i].n=t.value.slice(0,40);if(S.rest===old)S.rest=S.pots[i].n}
+  else S.pots[i][k]=num(t.value);
+  save();render();
+});
+$('peds').addEventListener('click',e=>{
+  const b=e.target.closest('[data-rm]');if(!b)return;
+  const prev=snap(),i=+b.dataset.rm,n=S.pots[i].n;S.pots.splice(i,1);
+  if(S.rest===n)S.rest=S.pots[0]?.n||'';save();render();toast(n+' verwijderd',prev);
+});
+$('addpot').addEventListener('click',()=>{S.pots.push({n:'Nieuw potje',a:0,s:0});save();render()});
+document.querySelector('[data-tab=instellingen]').addEventListener('focusout',()=>setTimeout(renderSettings,0));
+
+/* toegang en starten */
+async function start(){
+  // getUser vraagt het aan Supabase zelf, dus een nagemaakte sessie in de browser werkt niet
+  const {data:{user}}=await sb.auth.getUser();
+  const mail=(user?.email||'').toLowerCase();
+  if(mail!==EIGENAAR){location.replace('../#account');return}
+  document.documentElement.classList.remove('gesloten');
+  try{const r=localStorage.getItem(CK);if(r)S=clean(JSON.parse(r))}catch(e){}
+  render();
+  const online=await laadAccountData('uren');
+  if(online){S=clean(online);try{localStorage.setItem(CK,JSON.stringify(S))}catch(e){}render();$('status').textContent='Opgeslagen in je account'}
+  else if(S.shifts.length||S.wage){await bewaarAccountData('uren',S);$('status').textContent='Opgeslagen in je account'}
+  if(!S.wage)go('instellingen');
+}
+start();
+}
