@@ -29,6 +29,7 @@ header{background:var(--band);color:#fff;padding:calc(10px + var(--safeT)) 16px 
 .chip small{display:block;color:#c9d3ea;font-size:12px}
 .chip b{font-family:"Red Hat Display";font-size:18px;white-space:nowrap}
 .chip.neg b{color:#ff6fa3}
+.chip .krh{margin-top:2px;color:#fff;font-weight:600;font-size:12px;white-space:nowrap}
 main{padding:16px 16px calc(96px + var(--safeB));max-width:640px;margin:0 auto}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px}
 .card h2{font-size:18px;margin:0 0 12px}
