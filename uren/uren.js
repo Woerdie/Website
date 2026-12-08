@@ -59,7 +59,7 @@ const earnOf=m=>monthShifts(m).reduce((t,s)=>t+s.h,0)*net();
 function alloc(m){
   const earn=earnOf(m),need=S.pots.reduce((t,p)=>t+Math.max(p.a,0),0);
   const out=S.pots.map(p=>({n:p.n,v:0}));
-  if(earn<=0)return {out,earn,need,rest:0};
+  if(earn<=0)return {out,earn,need,rest:-need};
   if(earn>=need||need===0){
     S.pots.forEach((p,i)=>out[i].v=Math.max(p.a,0));
     const rest=earn-need,ri=S.pots.findIndex(p=>p.n===S.rest);
@@ -82,6 +82,10 @@ function render(){
   $('earnsub').textContent=S.wage>0?`${hrs(h)} uur · ${kort(P.from)} t/m ${kort(P.to)}`:'Stel je uurloon in';
   $('krl').textContent=A.rest<0?'Tekort':'Over';
   $('kr').textContent=E(Math.abs(A.rest));
+  /* hoeveel uur nog nodig om het tekort weg te werken, afgerond op een half uur */
+  const nodig=A.rest<0&&net()>0?Math.ceil(-A.rest/net()*2)/2:0;
+  $('krh').textContent=nodig?`nog ${hrs(nodig)} uur werken`:'';
+  $('krh').hidden=!nodig;
   $('chip').classList.toggle('neg',A.rest<0);
   $('nowage').hidden=S.wage>0;
   $('shh').textContent=`Diensten ${kort(P.from)} t/m ${kort(P.to)}`;
@@ -94,8 +98,8 @@ function render(){
     const doel=Math.max(S.pots[i].a,0),isRest=S.pots[i].n===S.rest&&A.rest>0,extra=isRest?A.rest:0;
     const basis=o.v-extra,pct=doel>0?Math.min(100,basis/doel*100):(o.v>0?100:0),vol=doel>0&&basis>=doel-0.005;
     return `<div class="pot${vol?' vol':''}${isRest?' rest':''}"><div class="pr"><span>${esc(o.n)}</span><span class="num">${E(o.v)} <small class="mute">van ${E(doel)}</small></span></div><div class="track"><i style="width:${pct.toFixed(1)}%"></i></div>${isRest?`<small class="mute">+ ${esc(E(extra))} rest erbij</small>`:''}</div>`}).join('');
-  $('allocnote').innerHTML=A.earn<=0?'Voeg uren toe om te zien hoe je geld verdeeld wordt.'
-    :A.rest<0?`<span class="warn">Je komt ${esc(E(-A.rest))} tekort</span> voor je vaste bedragen (${esc(E(A.need))}). Elk potje krijgt ${Math.round(A.earn/A.need*100)}% van zijn bedrag.`
+  $('allocnote').innerHTML=A.earn<=0?(nodig?`Je hebt nog niets verdiend deze maand. Voor al je potjes (${esc(E(A.need))}) moet je nog <b>${esc(hrs(nodig))} uur</b> werken.`:'Voeg uren toe om te zien hoe je geld verdeeld wordt.')
+    :A.rest<0?`<span class="warn">Je komt ${esc(E(-A.rest))} tekort</span> voor je vaste bedragen (${esc(E(A.need))}). Dat is nog <b>${esc(hrs(nodig))} uur</b> werken. Nu krijgt elk potje ${Math.round(A.earn/A.need*100)}% van zijn bedrag.`
     :`Vaste bedragen samen ${esc(E(A.need))}. De rest van ${esc(E(A.rest))} gaat naar ${esc(S.rest)}.`;
   const months=[...new Set(S.shifts.map(s=>periodKey(s.d)))].filter(m=>m<=cur);
   const tot=S.pots.map(p=>p.s);
