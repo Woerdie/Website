@@ -17,7 +17,7 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+
 
 function clean(o){
   o=o&&typeof o==='object'?o:{};
-  const pots=Array.isArray(o.pots)?o.pots.map(p=>({n:String(p&&p.n||'Potje').slice(0,40),a:num(p&&p.a),s:num(p&&p.s)})):DEF.pots.map(p=>({...p}));
+  const pots=Array.isArray(o.pots)?o.pots.map(p=>({n:String(p&&p.n||'Potje').slice(0,40),a:num(p&&p.a),s:num(p&&p.s),p:[1,2,3].includes(p&&p.p)?p.p:2})):DEF.pots.map(p=>({...p,p:2}));
   const shifts=Array.isArray(o.shifts)?o.shifts.filter(s=>s&&/^\d{4}-\d{2}-\d{2}$/.test(s.d)).map(s=>({id:String(s.id||Math.random().toString(36).slice(2)),d:s.d,h:num(s.h)})):[];
   return {wage:num(o.wage),tax:num(o.tax),payDay:Math.min(31,Math.max(0,Math.round(num(o.payDay)))),cutoff:o.cutoff==null?20:Math.min(31,Math.max(1,Math.round(num(o.cutoff))||20)),theme:['light','dark'].includes(o.theme)?o.theme:'auto',rest:String(o.rest||'Sparen'),pots,shifts};
 }
@@ -56,18 +56,22 @@ function periodKey(d){
 }
 const monthShifts=m=>{const P=period(m);return S.shifts.filter(s=>s.d>=P.from&&s.d<=P.to)};
 const earnOf=m=>monthShifts(m).reduce((t,s)=>t+s.h,0)*net();
+/* verdelen: eerst voorrang 1 helemaal vullen, dan 2, dan 3; binnen een niveau naar verhouding */
+const PRIO={1:'Eerst',2:'Daarna',3:'Als laatste'};
 function alloc(m){
   const earn=earnOf(m),need=S.pots.reduce((t,p)=>t+Math.max(p.a,0),0);
   const out=S.pots.map(p=>({n:p.n,v:0}));
-  if(earn<=0)return {out,earn,need,rest:-need};
-  if(earn>=need||need===0){
-    S.pots.forEach((p,i)=>out[i].v=Math.max(p.a,0));
-    const rest=earn-need,ri=S.pots.findIndex(p=>p.n===S.rest);
-    if(ri>=0)out[ri].v+=rest;
-    return {out,earn,need,rest};
+  let over=Math.max(earn,0);
+  for(const lv of [1,2,3]){
+    const idx=S.pots.map((p,i)=>i).filter(i=>S.pots[i].p===lv),nl=idx.reduce((t,i)=>t+Math.max(S.pots[i].a,0),0);
+    if(!nl)continue;
+    const f=Math.min(1,over/nl);
+    idx.forEach(i=>out[i].v=Math.max(S.pots[i].a,0)*f);
+    over-=nl*f;
   }
-  const f=earn/need;S.pots.forEach((p,i)=>out[i].v=Math.max(p.a,0)*f);
-  return {out,earn,need,rest:earn-need};
+  const rest=earn-need;
+  if(rest>0){const ri=S.pots.findIndex(p=>p.n===S.rest);if(ri>=0)out[ri].v+=rest}
+  return {out,earn,need,rest:earn<=0?-need:rest};
 }
 function mlabel(m){const[y,mo]=m.split('-').map(Number);return new Date(y,mo-1,1).toLocaleDateString('nl-NL',{month:'long',year:'numeric'})}
 function shiftM(m,d){const[y,mo]=m.split('-').map(Number);const t=new Date(y,mo-1+d,1);return t.getFullYear()+'-'+pad(t.getMonth()+1)}
@@ -94,12 +98,15 @@ function render(){
     return `<li><span>${esc(dt)}</span><span class="num mute">${hrs(s.h)} u</span><b class="num">${E(s.h*net())}</b><button class="x" data-del="${esc(s.id)}" aria-label="Verwijder dienst ${esc(dt)}">×</button></li>`}).join('')
     :'<li class="empty" style="display:block">Nog geen uren in deze maand.</li>';
   /* elke balk laat zien hoe vol dat potje is ten opzichte van zijn bedrag per maand */
-  $('alloc').innerHTML=A.out.map((o,i)=>{
+  const potHtml=i=>{const o=A.out[i];
     const doel=Math.max(S.pots[i].a,0),isRest=S.pots[i].n===S.rest&&A.rest>0,extra=isRest?A.rest:0;
     const basis=o.v-extra,pct=doel>0?Math.min(100,basis/doel*100):(o.v>0?100:0),vol=doel>0&&basis>=doel-0.005;
-    return `<div class="pot${vol?' vol':''}${isRest?' rest':''}"><div class="pr"><span>${esc(o.n)}</span><span class="num">${E(o.v)} <small class="mute">van ${E(doel)}</small></span></div><div class="track"><i style="width:${pct.toFixed(1)}%"></i></div>${isRest?`<small class="mute">+ ${esc(E(extra))} rest erbij</small>`:''}</div>`}).join('');
+    return `<div class="pot${vol?' vol':''}${isRest?' rest':''}"><div class="pr"><span>${esc(o.n)}</span><span class="num">${E(o.v)} <small class="mute">van ${E(doel)}</small></span></div><div class="track"><i style="width:${pct.toFixed(1)}%"></i></div>${isRest?`<small class="mute">+ ${esc(E(extra))} rest erbij</small>`:''}</div>`};
+  const lvls=[1,2,3].filter(lv=>S.pots.some(p=>p.p===lv));
+  $('alloc').innerHTML=lvls.map(lv=>{const idx=S.pots.map((p,i)=>i).filter(i=>S.pots[i].p===lv);
+    return `${lvls.length>1?`<h3 class="lvl"><span class="pb p${lv}">${lv}</span>${PRIO[lv]}</h3>`:''}<div class="lvlgrid">${idx.map(potHtml).join('')}</div>`}).join('');
   $('allocnote').innerHTML=A.earn<=0?(nodig?`Je hebt nog niets verdiend deze maand. Voor al je potjes (${esc(E(A.need))}) moet je nog <b>${esc(hrs(nodig))} uur</b> werken.`:'Voeg uren toe om te zien hoe je geld verdeeld wordt.')
-    :A.rest<0?`<span class="warn">Je komt ${esc(E(-A.rest))} tekort</span> voor je vaste bedragen (${esc(E(A.need))}). Dat is nog <b>${esc(hrs(nodig))} uur</b> werken. Nu krijgt elk potje ${Math.round(A.earn/A.need*100)}% van zijn bedrag.`
+    :A.rest<0?`<span class="warn">Je komt ${esc(E(-A.rest))} tekort</span> voor je vaste bedragen (${esc(E(A.need))}). Dat is nog <b>${esc(hrs(nodig))} uur</b> werken. ${lvls.length>1?'De potjes met voorrang 1 worden eerst gevuld.':`Nu krijgt elk potje ${Math.round(A.earn/A.need*100)}% van zijn bedrag.`}`
     :`Vaste bedragen samen ${esc(E(A.need))}. De rest van ${esc(E(A.rest))} gaat naar ${esc(S.rest)}.`;
   const months=[...new Set(S.shifts.map(s=>periodKey(s.d)))].filter(m=>m<=cur);
   const tot=S.pots.map(p=>p.s);
@@ -138,7 +145,7 @@ function renderSettings(){
   $('payday').value=S.payDay||'';
   $('cutoff').value=S.cutoff;
   $('rest').innerHTML=S.pots.map(p=>`<option${p.n===S.rest?' selected':''}>${esc(p.n)}</option>`).join('');
-  $('peds').innerHTML=S.pots.map((p,i)=>`<div class="prow"><input data-i="${i}" data-k="n" value="${esc(p.n)}" aria-label="Naam potje"><input data-i="${i}" data-k="a" inputmode="decimal" value="${esc(dec(p.a))}" aria-label="Per maand ${esc(p.n)}"><input data-i="${i}" data-k="s" inputmode="decimal" value="${esc(dec(p.s))}" aria-label="Startsaldo ${esc(p.n)}"><button class="x" type="button" data-rm="${i}" aria-label="Verwijder ${esc(p.n)}">×</button></div>`).join('');
+  $('peds').innerHTML=S.pots.map((p,i)=>`<div class="prow"><input data-i="${i}" data-k="n" value="${esc(p.n)}" aria-label="Naam potje"><button type="button" class="pb p${p.p}" data-prio="${i}" aria-label="Voorrang ${p.p} voor ${esc(p.n)}, tik om te wijzigen" title="${PRIO[p.p]}">${p.p}</button><input data-i="${i}" data-k="a" inputmode="decimal" value="${esc(dec(p.a))}" aria-label="Per maand ${esc(p.n)}"><input data-i="${i}" data-k="s" inputmode="decimal" value="${esc(dec(p.s))}" aria-label="Startsaldo ${esc(p.n)}"><button class="x" type="button" data-rm="${i}" aria-label="Verwijder ${esc(p.n)}">×</button></div>`).join('');
 }
 
 /* weergave: licht, donker of automatisch */
@@ -213,11 +220,13 @@ $('peds').addEventListener('input',e=>{
   save();render();
 });
 $('peds').addEventListener('click',e=>{
+  const pr=e.target.closest('[data-prio]');
+  if(pr){const p=S.pots[+pr.dataset.prio];p.p=p.p%3+1;save();render();$('peds').querySelector(`[data-prio="${pr.dataset.prio}"]`)?.focus();return}
   const b=e.target.closest('[data-rm]');if(!b)return;
   const prev=snap(),i=+b.dataset.rm,n=S.pots[i].n;S.pots.splice(i,1);
   if(S.rest===n)S.rest=S.pots[0]?.n||'';save();render();toast(n+' verwijderd',prev);
 });
-$('addpot').addEventListener('click',()=>{S.pots.push({n:'Nieuw potje',a:0,s:0});save();render()});
+$('addpot').addEventListener('click',()=>{S.pots.push({n:'Nieuw potje',a:0,s:0,p:2});save();render()});
 document.querySelector('[data-tab=instellingen]').addEventListener('focusout',()=>setTimeout(renderSettings,0));
 
 /* toegang en starten */
