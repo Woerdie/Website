@@ -15,11 +15,16 @@ const dec=n=>String(n).replace('.',',');
 const pad=n=>String(n).padStart(2,'0');
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
 
+function cleanDone(d){
+  const out={};if(!d||typeof d!=='object')return out;
+  for(const m of Object.keys(d))if(/^\d{4}-\d{2}$/.test(m)&&d[m]&&typeof d[m]==='object'){out[m]={};for(const n of Object.keys(d[m]))if(d[m][n]===true)out[m][String(n).slice(0,40)]=true}
+  return out;
+}
 function clean(o){
   o=o&&typeof o==='object'?o:{};
   const pots=Array.isArray(o.pots)?o.pots.map(p=>({n:String(p&&p.n||'Potje').slice(0,40),a:num(p&&p.a),s:num(p&&p.s),p:[1,2,3].includes(p&&p.p)?p.p:2})):DEF.pots.map(p=>({...p,p:2}));
   const shifts=Array.isArray(o.shifts)?o.shifts.filter(s=>s&&/^\d{4}-\d{2}-\d{2}$/.test(s.d)).map(s=>({id:String(s.id||Math.random().toString(36).slice(2)),d:s.d,h:num(s.h)})):[];
-  return {wage:num(o.wage),tax:num(o.tax),payDay:Math.min(31,Math.max(0,Math.round(num(o.payDay)))),cutoff:o.cutoff==null?20:Math.min(31,Math.max(1,Math.round(num(o.cutoff))||20)),theme:['light','dark'].includes(o.theme)?o.theme:'auto',rest:String(o.rest||'Sparen'),pots,shifts};
+  return {wage:num(o.wage),tax:num(o.tax),payDay:Math.min(31,Math.max(0,Math.round(num(o.payDay)))),cutoff:o.cutoff==null?20:Math.min(31,Math.max(1,Math.round(num(o.cutoff))||20)),theme:['light','dark'].includes(o.theme)?o.theme:'auto',rest:String(o.rest||'Sparen'),pots,shifts,done:cleanDone(o.done)};
 }
 const CK='uren-potjes-v1';
 let S=clean(null),cur=today().slice(0,7);
@@ -65,9 +70,9 @@ function alloc(m){
   for(const lv of [1,2,3]){
     const idx=S.pots.map((p,i)=>i).filter(i=>S.pots[i].p===lv),nl=idx.reduce((t,i)=>t+Math.max(S.pots[i].a,0),0);
     if(!nl)continue;
-    const f=Math.min(1,over/nl);
+    const f=Math.max(0,Math.min(1,over/nl));
     idx.forEach(i=>out[i].v=Math.max(S.pots[i].a,0)*f);
-    over-=nl*f;
+    over=Math.max(0,over-nl*f);if(over<0.005)over=0;
   }
   const rest=earn-need;
   if(rest>0){const ri=S.pots.findIndex(p=>p.n===S.rest);if(ri>=0)out[ri].v+=rest}
@@ -105,6 +110,7 @@ function render(){
   const lvls=[1,2,3].filter(lv=>S.pots.some(p=>p.p===lv));
   $('alloc').innerHTML=lvls.map(lv=>{const idx=S.pots.map((p,i)=>i).filter(i=>S.pots[i].p===lv);
     return `${lvls.length>1?`<h3 class="lvl"><span class="pb p${lv}">${lv}</span>${PRIO[lv]}</h3>`:''}<div class="lvlgrid">${idx.map(potHtml).join('')}</div>`}).join('');
+  renderChecks(A);
   $('allocnote').innerHTML=A.earn<=0?(nodig?`Je hebt nog niets verdiend deze maand. Voor al je potjes (${esc(E(A.need))}) moet je nog <b>${esc(hrs(nodig))} uur</b> werken.`:'Voeg uren toe om te zien hoe je geld verdeeld wordt.')
     :A.rest<0?`<span class="warn">Je komt ${esc(E(-A.rest))} tekort</span> voor je vaste bedragen (${esc(E(A.need))}). Dat is nog <b>${esc(hrs(nodig))} uur</b> werken. ${lvls.length>1?'De potjes met voorrang 1 worden eerst gevuld.':`Nu krijgt elk potje ${Math.round(A.earn/A.need*100)}% van zijn bedrag.`}`
     :`Vaste bedragen samen ${esc(E(A.need))}. De rest van ${esc(E(A.rest))} gaat naar ${esc(S.rest)}.`;
@@ -135,6 +141,23 @@ function renderCal(){
   if(!pd){$('paynote').innerHTML='<span class="mute">Stel je uitbetaaldag in bij Instellingen.</span>';return}
   const pdl=new Date(pd+'T12:00').toLocaleDateString('nl-NL',{weekday:'short',day:'numeric',month:'short'});
   $('paynote').innerHTML=`<span>Uitbetaling ${esc(pdl)}</span><b>${esc(E(earnOf(cur)))}</b>`;
+}
+/* afvinklijst: wat je deze maand naar je bank overmaakt */
+function renderChecks(A){
+  const done=S.done[cur]||{};
+  const rows=S.pots.map((p,i)=>({n:p.n,v:A.out[i].v,p:p.p})).filter(r=>r.v>0.004).sort((a,b)=>a.p-b.p);
+  if(!rows.length){
+    $('checks').innerHTML='<li class="empty">Nog niets om over te maken deze maand.</li>';
+    $('ovtel').textContent='';$('ovsum').textContent='';$('ovbar').style.width='0%';$('ovall').hidden=true;return;
+  }
+  const klaar=rows.filter(r=>done[r.n]),tot=rows.reduce((t,r)=>t+r.v,0),gedaan=klaar.reduce((t,r)=>t+r.v,0);
+  $('ovtel').textContent=`${klaar.length} van ${rows.length}`;
+  $('ovbar').style.width=(tot?gedaan/tot*100:0).toFixed(1)+'%';
+  $('ovsum').innerHTML=klaar.length===rows.length?`<b class="ok">Alles overgemaakt</b> <span class="mute">${esc(E(tot))}</span>`:`<span>${esc(E(gedaan))} <span class="mute">van ${esc(E(tot))} overgemaakt</span></span><span class="mute">nog ${esc(E(tot-gedaan))}</span>`;
+  $('checks').innerHTML=rows.map(r=>`<li><label class="chk${done[r.n]?' af':''}"><input type="checkbox" data-done="${esc(r.n)}"${done[r.n]?' checked':''}><span class="box" aria-hidden="true"></span><span class="nm">${esc(r.n)}</span><b class="num">${E(r.v)}</b></label></li>`).join('');
+  $('ovall').hidden=false;
+  $('ovall').textContent=klaar.length===rows.length?'Alles weer uitvinken':'Alles afvinken';
+  $('ovall').dataset.alles=klaar.length===rows.length?'1':'';
 }
 function preview(){const h=num($('fh').value);$('fprev').textContent=E(h*net());[...$('quick').children].forEach(b=>b.classList.toggle('on',num(b.textContent)===h))}
 function renderSettings(){
@@ -215,7 +238,7 @@ $('tax').addEventListener('input',e=>{S.tax=num(e.target.value);save();render()}
 $('rest').addEventListener('change',e=>{S.rest=e.target.value;save();render()});
 $('peds').addEventListener('input',e=>{
   const t=e.target,i=+t.dataset.i,k=t.dataset.k;if(!S.pots[i]||!k)return;
-  if(k==='n'){const old=S.pots[i].n;S.pots[i].n=t.value.slice(0,40);if(S.rest===old)S.rest=S.pots[i].n}
+  if(k==='n'){const old=S.pots[i].n,nw=t.value.slice(0,40);S.pots[i].n=nw;if(S.rest===old)S.rest=nw;for(const m of Object.values(S.done))if(m[old]){delete m[old];m[nw]=true}}
   else S.pots[i][k]=num(t.value);
   save();render();
 });
@@ -228,6 +251,19 @@ $('peds').addEventListener('click',e=>{
 });
 $('addpot').addEventListener('click',()=>{S.pots.push({n:'Nieuw potje',a:0,s:0,p:2});save();render()});
 document.querySelector('[data-tab=instellingen]').addEventListener('focusout',()=>setTimeout(renderSettings,0));
+
+$('checks').addEventListener('change',e=>{
+  const n=e.target.dataset.done;if(n==null)return;
+  const d=S.done[cur]=S.done[cur]||{};
+  if(e.target.checked)d[n]=true;else delete d[n];
+  save();render();
+});
+$('ovall').addEventListener('click',()=>{
+  const A=alloc(cur),d=S.done[cur]=S.done[cur]||{};
+  if($('ovall').dataset.alles){for(const k of Object.keys(d))delete d[k]}
+  else S.pots.forEach((p,i)=>{if(A.out[i].v>0.004)d[p.n]=true});
+  save();render();
+});
 
 /* toegang en starten */
 async function start(){
