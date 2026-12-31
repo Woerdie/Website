@@ -43,13 +43,23 @@
     <div class="card" id="addcard">
       <h2 id="addh">Uren invoeren</h2>
       <form id="addf">
+        <div class="seg modus" id="modus" role="radiogroup" aria-label="Hoe wil je invullen">
+          <button type="button" role="radio" data-modus="uren" aria-checked="true">Aantal uren</button>
+          <button type="button" role="radio" data-modus="tijd" aria-checked="false">Begin en eind</button>
+        </div>
         <div class="row2">
           <div><label for="fd">Datum</label><input type="date" id="fd" required></div>
-          <div><label for="fh">Uren</label>
+          <div class="m-uren"><label for="fh">Uren</label>
             <div class="stepper"><button type="button" data-step="-0.5" aria-label="Half uur minder">&minus;</button><input id="fh" inputmode="decimal" value="8" aria-label="Aantal uren"><button type="button" data-step="0.5" aria-label="Half uur meer">+</button></div>
           </div>
         </div>
-        <div class="quick" id="quick"><button type="button">4</button><button type="button">5</button><button type="button">6</button><button type="button">7</button><button type="button">8</button></div>
+        <div class="tijdrij m-tijd" hidden>
+          <div><label for="fvan">Begin</label><input type="time" id="fvan" step="300"></div>
+          <div><label for="ftot">Eind</label><input type="time" id="ftot" step="300"></div>
+          <div><label for="fpauze">Pauze (min)</label><input id="fpauze" inputmode="numeric" placeholder="0"></div>
+        </div>
+        <p class="tijdsom m-tijd" id="tijdsom" hidden></p>
+        <div class="quick m-uren" id="quick"><button type="button">4</button><button type="button">5</button><button type="button">6</button><button type="button">7</button><button type="button">8</button></div>
         <p class="preview"><span class="mute">Levert op</span><b id="fprev">€ 0</b></p>
         <button class="btn" type="submit">Toevoegen</button>
       </form>
