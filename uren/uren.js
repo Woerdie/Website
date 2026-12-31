@@ -23,7 +23,7 @@ function cleanDone(d){
 function clean(o){
   o=o&&typeof o==='object'?o:{};
   const pots=Array.isArray(o.pots)?o.pots.map(p=>({n:String(p&&p.n||'Potje').slice(0,40),a:num(p&&p.a),s:num(p&&p.s),p:[1,2,3].includes(p&&p.p)?p.p:2})):DEF.pots.map(p=>({...p,p:2}));
-  const shifts=Array.isArray(o.shifts)?o.shifts.filter(s=>s&&/^\d{4}-\d{2}-\d{2}$/.test(s.d)).map(s=>({id:String(s.id||Math.random().toString(36).slice(2)),d:s.d,h:num(s.h)})):[];
+  const shifts=Array.isArray(o.shifts)?o.shifts.filter(s=>s&&/^\d{4}-\d{2}-\d{2}$/.test(s.d)).map(s=>({id:String(s.id||Math.random().toString(36).slice(2)),d:s.d,h:num(s.h),...(/^\d{2}:\d{2}$/.test(s.van)&&/^\d{2}:\d{2}$/.test(s.tot)?{van:s.van,tot:s.tot,pz:Math.max(0,Math.round(num(s.pz)))}:{})})):[];
   return {wage:num(o.wage),tax:num(o.tax),payDay:Math.min(31,Math.max(0,Math.round(num(o.payDay)))),cutoff:o.cutoff==null?20:Math.min(31,Math.max(1,Math.round(num(o.cutoff))||20)),theme:['light','dark'].includes(o.theme)?o.theme:'auto',rest:String(o.rest||'Sparen'),pots,shifts,done:cleanDone(o.done)};
 }
 const CK='uren-potjes-v1';
@@ -100,7 +100,7 @@ function render(){
   $('shh').textContent=`Diensten ${kort(P.from)} t/m ${kort(P.to)}`;
   $('shifts').innerHTML=ms.length?ms.map(s=>{
     const dt=new Date(s.d+'T12:00').toLocaleDateString('nl-NL',{weekday:'short',day:'numeric',month:'short'});
-    return `<li><span>${esc(dt)}</span><span class="num mute">${hrs(s.h)} u</span><b class="num">${E(s.h*net())}</b><button class="x" data-del="${esc(s.id)}" aria-label="Verwijder dienst ${esc(dt)}">×</button></li>`}).join('')
+    return `<li><span>${esc(dt)}${s.van?`<small class="tijd">${esc(s.van)} tot ${esc(s.tot)}${s.pz?` · ${s.pz} min pauze`:''}</small>`:''}</span><span class="num mute">${hrs(s.h)} u</span><b class="num">${E(s.h*net())}</b><button class="x" data-del="${esc(s.id)}" aria-label="Verwijder dienst ${esc(dt)}">×</button></li>`}).join('')
     :'<li class="empty" style="display:block">Nog geen uren in deze maand.</li>';
   /* elke balk laat zien hoe vol dat potje is ten opzichte van zijn bedrag per maand */
   const potHtml=i=>{const o=A.out[i];
@@ -159,6 +159,35 @@ function renderChecks(A){
   $('ovall').textContent=klaar.length===rows.length?'Alles weer uitvinken':'Alles afvinken';
   $('ovall').dataset.alles=klaar.length===rows.length?'1':'';
 }
+/* begin en eind: uren uitrekenen, ook als je over middernacht werkt */
+const minuten=t=>{const m=/^(\d{1,2}):(\d{2})$/.exec(t||'');return m?+m[1]*60+ +m[2]:null};
+function tijdUren(){
+  const a=minuten($('fvan').value),b=minuten($('ftot').value);
+  if(a==null||b==null)return null;
+  let duur=b-a;if(duur<=0)duur+=1440;
+  duur-=Math.max(0,Math.round(num($('fpauze').value)));
+  return duur>0?Math.round(duur/60*100)/100:0;
+}
+let modus='uren';
+try{if(localStorage.getItem('uren-invoer')==='tijd')modus='tijd'}catch(e){}
+function zetModus(m){
+  modus=m;try{localStorage.setItem('uren-invoer',m)}catch(e){}
+  document.querySelectorAll('[data-modus]').forEach(b=>b.setAttribute('aria-checked',b.dataset.modus===m));
+  document.querySelectorAll('.m-uren').forEach(el=>el.hidden=m!=='uren');
+  document.querySelectorAll('.m-tijd').forEach(el=>el.hidden=m!=='tijd');
+  $('addf').querySelector('.row2').classList.toggle('een',m==='tijd');
+  if(m==='tijd')tijdNaarUren();
+  preview();
+}
+function tijdNaarUren(){
+  const h=tijdUren(),a=$('fvan').value,b=$('ftot').value;
+  if(h==null){$('tijdsom').innerHTML='<span class="mute">Vul je begin- en eindtijd in.</span>';return}
+  $('fh').value=dec(h);
+  const nacht=minuten(b)<=minuten(a);
+  $('tijdsom').innerHTML=`<span class="mute">${esc(a)} tot ${esc(b)}${nacht?' (tot de volgende dag)':''}</span><b>${esc(hrs(h))} uur</b>`;
+}
+['fvan','ftot','fpauze'].forEach(id=>$(id).addEventListener('input',()=>{tijdNaarUren();preview()}));
+$('modus').addEventListener('click',e=>{const b=e.target.closest('[data-modus]');if(b)zetModus(b.dataset.modus)});
 function preview(){const h=num($('fh').value);$('fprev').textContent=E(h*net());[...$('quick').children].forEach(b=>b.classList.toggle('on',num(b.textContent)===h))}
 function renderSettings(){
   const a=document.activeElement;
@@ -224,9 +253,15 @@ $('payday').addEventListener('input',e=>{S.payDay=Math.min(31,Math.max(0,Math.ro
 $('cutoff').addEventListener('input',e=>{const v=Math.round(num(e.target.value));if(v>=1&&v<=31){S.cutoff=v;save();render()}});
 $('addf').addEventListener('submit',e=>{
   e.preventDefault();
-  const d=$('fd').value,h=num($('fh').value);
+  const d=$('fd').value;
+  let h=num($('fh').value),extra={};
+  if(modus==='tijd'){
+    const t=tijdUren();
+    if(t==null||t<=0){($('fvan').value?$('ftot'):$('fvan')).focus();return}
+    h=t;extra={van:$('fvan').value,tot:$('ftot').value,pz:Math.max(0,Math.round(num($('fpauze').value)))};
+  }
   if(!d||h<=0||h>24){$('fh').focus();return}
-  S.shifts.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),d,h});
+  S.shifts.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),d,h,...extra});
   cur=periodKey(d);save();render();toast(`${hrs(h)} uur toegevoegd`,null);
 });
 $('shifts').addEventListener('click',e=>{
@@ -279,5 +314,6 @@ async function start(){
   else if(S.shifts.length||S.wage){await bewaarAccountData('uren',S);$('status').textContent='Opgeslagen in je account'}
   if(!S.wage)go('instellingen');
 }
+zetModus(modus);
 start();
 }
